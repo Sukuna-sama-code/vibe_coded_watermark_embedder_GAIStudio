@@ -1,0 +1,8 @@
+{
+  "name": "Remix MarkSecure Studio — Media Watermarking \u0026 Forensic Authenticity Suite",
+  "description": "Professional image, certificate, and video watermarking studio with custom cryptographic authenticity encoding, steganographic tamper verification, batch processing, and Streamlit integration code.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
