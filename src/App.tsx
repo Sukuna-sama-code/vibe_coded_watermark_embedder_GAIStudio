@@ -415,6 +415,7 @@ export default function App() {
         onLoadSampleCert={handleLoadSampleCert}
         onLoadSamplePhoto={handleLoadSamplePhoto}
         onOpenShowcase={() => setIsShowcaseOpen(true)}
+        onOpenC2paInspector={handleOpenC2paInspector}
       />
 
       {/* Main Workspace Frame */}
@@ -444,6 +445,8 @@ export default function App() {
             onRedo={handleRedo}
             canUndo={historyPointer > 0}
             canRedo={historyPointer < historyStack.length - 1}
+            onLoadSampleCert={handleLoadSampleCert}
+            onLoadSamplePhoto={handleLoadSamplePhoto}
           />
           <ControlPanel
             watermarkType={watermarkType}

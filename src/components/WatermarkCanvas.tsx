@@ -57,6 +57,8 @@ interface WatermarkCanvasProps {
   onRedo?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
+  onLoadSampleCert?: () => void;
+  onLoadSamplePhoto?: () => void;
 }
 
 export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
@@ -79,6 +81,8 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
   onRedo,
   canUndo = false,
   canRedo = false,
+  onLoadSampleCert,
+  onLoadSamplePhoto,
 }) => {
   const internalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -318,6 +322,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
       positionConfig,
       forensics,
       customLogoImage,
+      interactiveFastPass: isDragging,
     });
 
     // Cache the pristine rendered watermark canvas for zero-lag foil sheen & loupe sampling
@@ -353,6 +358,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     forensics,
     customLogoImage,
     canvasRef,
+    isDragging,
   ]);
 
   useEffect(() => {
@@ -875,10 +881,39 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
               />
             </label>
 
-            <div className="flex items-center gap-3 mt-6 text-[11px] text-neutral-400">
-              <span>Supports PNG, JPG, WEBP, SVG</span>
+            {(onLoadSampleCert || onLoadSamplePhoto) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                {onLoadSampleCert && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playStampSound();
+                      onLoadSampleCert();
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-amber-200 hover:text-white transition-all cursor-pointer"
+                  >
+                    Load Sample Certificate
+                  </button>
+                )}
+                {onLoadSamplePhoto && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playStampSound();
+                      onLoadSamplePhoto();
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-cyan-200 hover:text-white transition-all cursor-pointer"
+                  >
+                    Load Sample 4K Photograph
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 mt-5 text-[11px] text-neutral-400">
+              <span>Supports PNG, JPG, WEBP, AVIF, SVG</span>
               <span>•</span>
-              <span>Processed 100% locally</span>
+              <span>Web Worker 60fps Engine</span>
             </div>
           </div>
         ) : (

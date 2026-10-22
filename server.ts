@@ -171,35 +171,46 @@ app.post('/api/gemini/voice', async (req, res) => {
   }
 });
 
-// Serve frontend: in production or whenever dist/ is present (Cloud Run deployment)
-const distPath = path.join(__dirname, 'dist');
-const isProduction =
-  process.env.NODE_ENV === 'production' ||
-  (process.env.NODE_ENV !== 'development' && fs.existsSync(distPath));
+// Prevent unhandled errors from crashing the dev server process
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err);
+});
 
-if (isProduction && fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
-  app.get('*', (_req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'));
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason);
+});
+
+async function startServer() {
+  const distPath = path.join(__dirname, 'dist');
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction && fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  } else {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  }
+
+  const server = app.listen(Number(PORT), '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT} (mode: ${isProduction ? 'production' : 'development'})`);
   });
-} else {
-  const { createServer: createViteServer } = await import('vite');
-  const vite = await createViteServer({
-    server: { middlewareMode: true },
-    appType: 'spa',
+
+  // Graceful termination for Cloud Run container lifecycle
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM signal received: closing HTTP server');
+    server.close(() => {
+      console.log('HTTP server closed cleanly');
+      process.exit(0);
+    });
   });
-  app.use(vite.middlewares);
 }
 
-const server = app.listen(Number(PORT), '0.0.0.0', () => {
-  console.log(`Server running on http://0.0.0.0:${PORT} (mode: ${isProduction ? 'production' : 'development'})`);
-});
+startServer();
 
-// Graceful termination for Cloud Run container lifecycle
-process.on('SIGTERM', () => {
-  console.log('SIGTERM signal received: closing HTTP server');
-  server.close(() => {
-    console.log('HTTP server closed cleanly');
-    process.exit(0);
-  });
-});

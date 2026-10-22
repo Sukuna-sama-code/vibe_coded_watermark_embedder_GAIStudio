@@ -2,12 +2,27 @@ import { CertificateTemplate, CertificateContent, ForensicSecurityConfig } from 
 import { embedSteganography } from './stegoEngine';
 import { generateCryptographicSignature } from './cryptoUtils';
 import { applyAntiAiPoisonPerturbation } from './antiAiPoisonEngine';
+import { stegoWorkerManager } from './workerClient';
+
+// OffscreenCanvas & Path2D Vector Caches for 60fps zoom/pan and fast batch generation
+const guillochePathCache = new Map<string, { hypotrochoid: Path2D; perimeter: Path2D }>();
+const certificateShellCache = new Map<string, OffscreenCanvas | HTMLCanvasElement>();
+
+function createOffscreenBuffer(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
+  if (typeof OffscreenCanvas !== 'undefined') {
+    return new OffscreenCanvas(width, height);
+  }
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  return c;
+}
 
 /**
  * Draws realistic signature flourish paths
  */
 function drawSignature(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   x: number,
   y: number,
   color: string,
@@ -45,10 +60,10 @@ function drawSignature(
 }
 
 /**
- * Draws guilloche wave patterns for security
+ * Draws guilloche wave patterns for security using cached Path2D geometry
  */
 function drawGuillocheWaves(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   width: number,
   height: number,
   color: string,
@@ -59,34 +74,61 @@ function drawGuillocheWaves(
   ctx.globalAlpha = opacity;
   ctx.lineWidth = 1;
 
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const R = Math.min(width, height) * 0.38;
-  const r = R * 0.28;
-  const p = R * 0.55;
+  const pathKey = `${width}x${height}`;
+  let cachedPaths = guillochePathCache.get(pathKey);
 
-  ctx.beginPath();
-  const steps = 360 * 3;
-  for (let i = 0; i <= steps; i += 3) {
-    const theta = (i * Math.PI) / 180;
-    const x = centerX + (R - r) * Math.cos(theta) + p * Math.cos(((R - r) * theta) / r);
-    const y = centerY - (R - r) * Math.sin(theta) + p * Math.sin(((R - r) * theta) / r);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
+  if (!cachedPaths && typeof Path2D !== 'undefined') {
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const R = Math.min(width, height) * 0.38;
+    const r = R * 0.28;
+    const p = R * 0.55;
 
-  // Subtle perimeter wave
-  ctx.beginPath();
-  for (let x = 60; x <= width - 60; x += 12) {
-    const y1 = 55 + Math.sin(x * 0.04) * 4;
-    const y2 = height - 55 + Math.sin(x * 0.04) * 4;
-    ctx.moveTo(x, y1);
-    ctx.lineTo(x + 6, y1);
-    ctx.moveTo(x, y2);
-    ctx.lineTo(x + 6, y2);
+    const hypotrochoid = new Path2D();
+    const steps = 360 * 3;
+    for (let i = 0; i <= steps; i += 3) {
+      const theta = (i * Math.PI) / 180;
+      const x = centerX + (R - r) * Math.cos(theta) + p * Math.cos(((R - r) * theta) / r);
+      const y = centerY - (R - r) * Math.sin(theta) + p * Math.sin(((R - r) * theta) / r);
+      if (i === 0) hypotrochoid.moveTo(x, y);
+      else hypotrochoid.lineTo(x, y);
+    }
+
+    const perimeter = new Path2D();
+    for (let x = 60; x <= width - 60; x += 12) {
+      const y1 = 55 + Math.sin(x * 0.04) * 4;
+      const y2 = height - 55 + Math.sin(x * 0.04) * 4;
+      perimeter.moveTo(x, y1);
+      perimeter.lineTo(x + 6, y1);
+      perimeter.moveTo(x, y2);
+      perimeter.lineTo(x + 6, y2);
+    }
+
+    cachedPaths = { hypotrochoid, perimeter };
+    guillochePathCache.set(pathKey, cachedPaths);
   }
-  ctx.stroke();
+
+  if (cachedPaths) {
+    ctx.stroke(cachedPaths.hypotrochoid);
+    ctx.stroke(cachedPaths.perimeter);
+  } else {
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const R = Math.min(width, height) * 0.38;
+    const r = R * 0.28;
+    const p = R * 0.55;
+
+    ctx.beginPath();
+    const steps = 360 * 3;
+    for (let i = 0; i <= steps; i += 3) {
+      const theta = (i * Math.PI) / 180;
+      const x = centerX + (R - r) * Math.cos(theta) + p * Math.cos(((R - r) * theta) / r);
+      const y = centerY - (R - r) * Math.sin(theta) + p * Math.sin(((R - r) * theta) / r);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -94,7 +136,7 @@ function drawGuillocheWaves(
  * Draws ornate corner ornaments based on cornerStyle
  */
 function drawCornerOrnaments(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   width: number,
   height: number,
   margin: number,
@@ -244,7 +286,7 @@ function drawCornerOrnaments(
  * Draws decorative borders based on borderStyle
  */
 function drawBorders(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   width: number,
   height: number,
   template: CertificateTemplate
@@ -400,7 +442,7 @@ function drawBorders(
  * Draws the 3D embossed seal and ribbon
  */
 function drawSealAndRibbon(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   cx: number,
   cy: number,
   radius: number,
@@ -524,7 +566,7 @@ function drawSealAndRibbon(
  * Draws a 5-point star
  */
 function drawStar(
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   cx: number,
   cy: number,
   spikes: number,
@@ -664,28 +706,56 @@ export function renderCertificateCanvas(
     return;
   }
 
-  // 1. Background Fill
-  if (p.backgroundGradient) {
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    if (template.category === 'Cyberpunk & Sci-Fi Neon') {
-      grad.addColorStop(0, '#0a0514');
-      grad.addColorStop(0.5, '#120824');
-      grad.addColorStop(1, '#06030a');
-    } else {
-      grad.addColorStop(0, p.background);
-      grad.addColorStop(1, '#f0ede6');
+  // 1-3. OffscreenCanvas Cached Shell (Background + Guilloché Path2D + Filigree Borders + Heraldic Seal)
+  const sealLogoKey = options?.sealLogoImage?.src ? options.sealLogoImage.src.slice(-24) : 'default-star';
+  const shellCacheKey = `${template.id}::${scale}::${sealLogoKey}`;
+  let cachedShell = certificateShellCache.get(shellCacheKey);
+
+  if (!cachedShell) {
+    const shellBuffer = createOffscreenBuffer(width, height);
+    const sCtx = shellBuffer.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (sCtx) {
+      if (p.backgroundGradient) {
+        const grad = sCtx.createLinearGradient(0, 0, width, height);
+        if (template.category === 'Cyberpunk & Sci-Fi Neon') {
+          grad.addColorStop(0, '#0a0514');
+          grad.addColorStop(0.5, '#120824');
+          grad.addColorStop(1, '#06030a');
+        } else {
+          grad.addColorStop(0, p.background);
+          grad.addColorStop(1, '#f0ede6');
+        }
+        sCtx.fillStyle = grad;
+      } else {
+        sCtx.fillStyle = p.background;
+      }
+      sCtx.fillRect(0, 0, width, height);
+
+      // Subtle security guilloche background waves (using cached Path2D)
+      drawGuillocheWaves(sCtx, width, height, p.borderSecondary, 0.07);
+
+      // Ornate Template Borders & Corner Flourishes
+      drawBorders(sCtx, width, height, template);
+
+      // Pre-render 3D Embossed Heraldic Seal & Ribbon onto cached shell
+      const sealX = width - 180 * scale;
+      const sealY = height - 170 * scale;
+      drawSealAndRibbon(sCtx, sealX, sealY, 48 * scale, template, options?.sealLogoImage);
+
+      if (certificateShellCache.size > 32) {
+        const oldestKey = certificateShellCache.keys().next().value;
+        if (oldestKey) certificateShellCache.delete(oldestKey);
+      }
+      certificateShellCache.set(shellCacheKey, shellBuffer);
+      cachedShell = shellBuffer;
     }
-    ctx.fillStyle = grad;
   } else {
-    ctx.fillStyle = p.background;
+    stegoWorkerManager.recordCacheHit();
   }
-  ctx.fillRect(0, 0, width, height);
 
-  // 2. Subtle security guilloche background waves
-  drawGuillocheWaves(ctx, width, height, p.borderSecondary, 0.07);
-
-  // 3. Ornate Template Borders (LOCKED)
-  drawBorders(ctx, width, height, template);
+  if (cachedShell) {
+    ctx.drawImage(cachedShell as CanvasImageSource, 0, 0);
+  }
 
   // 4. Center Institutional Heraldry / Header Crest
   const centerX = width / 2;
@@ -786,10 +856,7 @@ export function renderCertificateCanvas(
   }
   ctx.restore();
 
-  // 9. Institutional Seal & Ribbon (LOCKED POSITION on bottom center/right)
-  const sealX = width - 180 * scale;
-  const sealY = height - 170 * scale;
-  drawSealAndRibbon(ctx, sealX, sealY, 48 * scale, template, options?.sealLogoImage);
+  // 9. Institutional Seal & Ribbon is already blitted from the cached OffscreenCanvas shell
 
   // Recipient portrait photo badge if enabled
   if (options?.includePhotoBadge && options.samplePhotoImage && options.samplePhotoImage.complete) {
@@ -899,38 +966,46 @@ export async function embedForensicWatermarkOnCertificate(
 
   const signature = generateCryptographicSignature(certId, recipient, issueDate);
 
-  // 1. Dual-Layer Anti-AI Poisoning Shield (Layer 2)
-  if (forensics?.enableAntiAiPoisoning) {
-    const poisonData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    applyAntiAiPoisonPerturbation(
-      poisonData,
-      forensics.antiAiPoisonEpsilon || 4,
-      forensics.antiAiPoisonIntensity || 'balanced'
-    );
-    ctx.putImageData(poisonData, 0, 0);
-  }
-
-  // 2. Steganography Embedding (Layer 1)
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const result = embedSteganography(
-    imgData,
-    {
-      magic: 'MKSEC2',
-      certId,
-      recipient,
-      issuer,
-      timestamp: Date.now(),
-      hash: certId.slice(-8),
-      signature,
-      securityLevel: forensics?.securityLevel || 'military-immune',
-      honeytokenCanary: forensics?.enableHoneytokens ? forensics?.honeytokenCanaryId || 'CANARY-TRIP-8F4A2C' : undefined,
-      antiAiPoisonHash: forensics?.enableAntiAiPoisoning ? 'ANTI-AI-DEF-V2' : undefined,
-      c2paManifestHash: forensics?.enableC2paCredentials ? 'C2PA-CERT-V2' : undefined,
-    },
-    forensics?.antiRemoverArmor !== false
-  );
+  const payload = {
+    magic: 'MKSEC2' as const,
+    certId,
+    recipient,
+    issuer,
+    timestamp: Date.now(),
+    hash: certId.slice(-8),
+    signature,
+    securityLevel: forensics?.securityLevel || 'military-immune',
+    honeytokenCanary: forensics?.enableHoneytokens ? forensics?.honeytokenCanaryId || 'CANARY-TRIP-8F4A2C' : undefined,
+    antiAiPoisonHash: forensics?.enableAntiAiPoisoning ? 'ANTI-AI-DEF-V2' : undefined,
+    c2paManifestHash: forensics?.enableC2paCredentials ? 'C2PA-CERT-V2' : undefined,
+  };
 
-  ctx.putImageData(imgData, 0, 0);
-  const dataUrl = canvas.toDataURL('image/png');
-  return { success: result.success, dataUrl, sectors: result.sectorsEmbedded };
+  try {
+    const workerOut = await stegoWorkerManager.processPixelPipeline({
+      imageData: imgData,
+      enableAntiAiPoisoning: Boolean(forensics?.enableAntiAiPoisoning),
+      antiAiPoisonEpsilon: forensics?.antiAiPoisonEpsilon || 4,
+      antiAiPoisonIntensity: forensics?.antiAiPoisonIntensity || 'balanced',
+      embedStego: true,
+      payload,
+      useArmor: forensics?.antiRemoverArmor !== false,
+    });
+    ctx.putImageData(workerOut.imageData, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    return { success: true, dataUrl, sectors: workerOut.sectorsEmbedded };
+  } catch {
+    // Fallback if worker fails
+    if (forensics?.enableAntiAiPoisoning) {
+      applyAntiAiPoisonPerturbation(
+        imgData,
+        forensics.antiAiPoisonEpsilon || 4,
+        forensics.antiAiPoisonIntensity || 'balanced'
+      );
+    }
+    const result = embedSteganography(imgData, payload, forensics?.antiRemoverArmor !== false);
+    ctx.putImageData(imgData, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    return { success: result.success, dataUrl, sectors: result.sectorsEmbedded };
+  }
 }

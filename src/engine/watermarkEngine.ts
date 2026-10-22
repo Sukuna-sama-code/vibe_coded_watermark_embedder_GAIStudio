@@ -18,6 +18,7 @@ import {
   analyzeImageSaliency,
   renderSaliencyHeatmapOverlay,
 } from './contentAwarePlacement';
+import { stegoWorkerManager } from './workerClient';
 
 export interface RenderWatermarkOptions {
   canvas: HTMLCanvasElement;
@@ -29,10 +30,13 @@ export interface RenderWatermarkOptions {
   forensics?: ForensicSecurityConfig;
   customLogoImage?: HTMLImageElement | null;
   qrCodeImage?: HTMLImageElement | null;
+  interactiveFastPass?: boolean;
 }
 
 // In-memory cache for QR codes so we don't regenerate every frame
 const qrCache = new Map<string, HTMLImageElement>();
+// OffscreenCanvas cache for tiled watermark patterns
+const tiledOverlayCache = new Map<string, OffscreenCanvas | HTMLCanvasElement>();
 
 export async function getOrGenerateQRCode(data: string): Promise<HTMLImageElement> {
   if (qrCache.has(data)) {
@@ -139,6 +143,7 @@ export async function renderWatermarkOnCanvas(
     positionConfig,
     forensics,
     customLogoImage,
+    interactiveFastPass = false,
   } = options;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -222,21 +227,9 @@ export async function renderWatermarkOnCanvas(
     drawC2paBadgePin(ctx, width, height, 'top-right');
   }
 
-  // 5. Dual-Layer Anti-AI Poisoning Shield (Layer 2 - Direct countermeasure to NeurIPS 2024 paper)
-  // Applied BEFORE steganography so the adversarial phase perturbation is embedded,
-  // while invisible steganographic bitstreams write cleanly on top.
-  if (forensics?.enableAntiAiPoisoning) {
-    const poisonData = ctx.getImageData(0, 0, width, height);
-    applyAntiAiPoisonPerturbation(
-      poisonData,
-      forensics.antiAiPoisonEpsilon || 4,
-      forensics.antiAiPoisonIntensity || 'balanced'
-    );
-    ctx.putImageData(poisonData, 0, 0);
-  }
-
-  // 6. Steganography Embedding (Layer 1 - Invisible pixel-level multi-quadrant LSB)
-  if (forensics?.embedSteganography) {
+  // 5 & 6. Background Web Worker Pipeline for Anti-AI Poisoning Shield + Multi-Sector Steganography
+  // Skipped during interactive mouse drag (interactiveFastPass) to maintain 60 FPS, then executed on drag end.
+  if (!interactiveFastPass && (forensics?.enableAntiAiPoisoning || forensics?.embedSteganography)) {
     const imgData = ctx.getImageData(0, 0, width, height);
     const signature = generateCryptographicSignature(
       forensics.certificateId,
@@ -244,27 +237,51 @@ export async function renderWatermarkOnCanvas(
       forensics.issueDate
     );
 
-    const c2paHashRef = forensics.enableC2paCredentials ? (await sha256String(`C2PA-${forensics.certificateId}`)).slice(0, 12) : undefined;
-    const antiAiHashRef = forensics.enableAntiAiPoisoning ? (await sha256String(`ANTI-AI-L-INF-${forensics.certificateId}`)).slice(0, 12) : undefined;
+    const c2paHashRef = forensics.enableC2paCredentials
+      ? (await sha256String(`C2PA-${forensics.certificateId}`)).slice(0, 12)
+      : undefined;
+    const antiAiHashRef = forensics.enableAntiAiPoisoning
+      ? (await sha256String(`ANTI-AI-L-INF-${forensics.certificateId}`)).slice(0, 12)
+      : undefined;
 
-    embedSteganography(
-      imgData,
-      {
-        magic: 'MKSEC2',
-        certId: forensics.certificateId,
-        recipient: forensics.recipientName,
-        issuer: forensics.issuingAuthority,
-        timestamp: Date.now(),
-        hash: forensics.certificateId.slice(-8),
-        signature,
-        securityLevel: forensics.securityLevel,
-        honeytokenCanary: forensics.enableHoneytokens ? forensics.honeytokenCanaryId : undefined,
-        c2paManifestHash: c2paHashRef,
-        antiAiPoisonHash: antiAiHashRef,
-      },
-      forensics.antiRemoverArmor !== false
-    );
-    ctx.putImageData(imgData, 0, 0);
+    const payload = {
+      magic: 'MKSEC2' as const,
+      certId: forensics.certificateId,
+      recipient: forensics.recipientName,
+      issuer: forensics.issuingAuthority,
+      timestamp: Date.now(),
+      hash: forensics.certificateId.slice(-8),
+      signature,
+      securityLevel: forensics.securityLevel,
+      honeytokenCanary: forensics.enableHoneytokens ? forensics.honeytokenCanaryId : undefined,
+      c2paManifestHash: c2paHashRef,
+      antiAiPoisonHash: antiAiHashRef,
+    };
+
+    try {
+      const workerResult = await stegoWorkerManager.processPixelPipeline({
+        imageData: imgData,
+        enableAntiAiPoisoning: Boolean(forensics.enableAntiAiPoisoning),
+        antiAiPoisonEpsilon: forensics.antiAiPoisonEpsilon || 4,
+        antiAiPoisonIntensity: forensics.antiAiPoisonIntensity || 'balanced',
+        embedStego: Boolean(forensics.embedSteganography),
+        payload,
+        useArmor: forensics.antiRemoverArmor !== false,
+      });
+      ctx.putImageData(workerResult.imageData, 0, 0);
+    } catch {
+      if (forensics.enableAntiAiPoisoning) {
+        applyAntiAiPoisonPerturbation(
+          imgData,
+          forensics.antiAiPoisonEpsilon || 4,
+          forensics.antiAiPoisonIntensity || 'balanced'
+        );
+      }
+      if (forensics.embedSteganography) {
+        embedSteganography(imgData, payload, forensics.antiRemoverArmor !== false);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
   }
 
   // 7. Preview Mode: Amplified Adversarial Perturbation Noise Inspector (15x amplified lattice)
@@ -398,31 +415,53 @@ function renderTiledWatermark(
   const displayText = formatFn(config.text);
   if (!displayText.trim()) return;
 
-  const computedFontSize = Math.max(14, Math.round((config.fontSize / 800) * width * 0.7));
+  const tileKey = `${width}x${height}::${displayText}::${config.fontWeight}::${config.fontSize}::${config.fontFamily}::${config.color}::${config.opacity}::${position.tileSpacingX}::${position.tileSpacingY}::${position.tileRotation}`;
+  let cachedTile = tiledOverlayCache.get(tileKey);
 
-  ctx.save();
-  ctx.font = `${config.fontWeight} ${computedFontSize}px ${config.fontFamily}`;
-  ctx.fillStyle = config.color;
-  ctx.globalAlpha = config.opacity;
+  if (!cachedTile) {
+    const buffer =
+      typeof OffscreenCanvas !== 'undefined'
+        ? new OffscreenCanvas(width, height)
+        : Object.assign(document.createElement('canvas'), { width, height });
+    const tCtx = buffer.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (tCtx) {
+      const computedFontSize = Math.max(14, Math.round((config.fontSize / 800) * width * 0.7));
+      tCtx.save();
+      tCtx.font = `${config.fontWeight} ${computedFontSize}px ${config.fontFamily}`;
+      tCtx.fillStyle = config.color;
+      tCtx.globalAlpha = config.opacity;
 
-  const metrics = ctx.measureText(displayText);
-  const textWidth = metrics.width;
-  const stepX = Math.max(textWidth + 80, (position.tileSpacingX / 100) * width);
-  const stepY = Math.max(computedFontSize * 3, (position.tileSpacingY / 100) * height);
+      const metrics = tCtx.measureText(displayText);
+      const textWidth = metrics.width;
+      const stepX = Math.max(textWidth + 80, (position.tileSpacingX / 100) * width);
+      const stepY = Math.max(computedFontSize * 3, (position.tileSpacingY / 100) * height);
 
-  ctx.translate(width / 2, height / 2);
-  ctx.rotate((position.tileRotation * Math.PI) / 180);
+      tCtx.translate(width / 2, height / 2);
+      tCtx.rotate((position.tileRotation * Math.PI) / 180);
 
-  // Extend rendering area beyond bounds for diagonal coverage
-  const extent = Math.sqrt(width * width + height * height);
-  for (let y = -extent; y <= extent; y += stepY) {
-    const rowOffset = (Math.floor(y / stepY) % 2 === 0) ? 0 : stepX / 2;
-    for (let x = -extent; x <= extent; x += stepX) {
-      ctx.fillText(displayText, x + rowOffset, y);
+      const extent = Math.sqrt(width * width + height * height);
+      for (let y = -extent; y <= extent; y += stepY) {
+        const rowOffset = Math.floor(y / stepY) % 2 === 0 ? 0 : stepX / 2;
+        for (let x = -extent; x <= extent; x += stepX) {
+          tCtx.fillText(displayText, x + rowOffset, y);
+        }
+      }
+      tCtx.restore();
+
+      if (tiledOverlayCache.size > 16) {
+        const firstKey = tiledOverlayCache.keys().next().value;
+        if (firstKey) tiledOverlayCache.delete(firstKey);
+      }
+      tiledOverlayCache.set(tileKey, buffer);
+      cachedTile = buffer;
     }
+  } else {
+    stegoWorkerManager.recordCacheHit();
   }
 
-  ctx.restore();
+  if (cachedTile) {
+    ctx.drawImage(cachedTile as CanvasImageSource, 0, 0);
+  }
 }
 
 async function renderForensicBadges(
