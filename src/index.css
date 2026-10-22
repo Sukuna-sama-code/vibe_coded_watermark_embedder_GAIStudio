@@ -6,23 +6,80 @@
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-/* Custom crisp slider styling */
-input[type="range"] {
-  accent-color: #06b6d4;
+/* Dynamic Active WebGradients Theme System */
+:root {
+  --theme-gradient: linear-gradient(to right, #ff8177 0%, #ff867a 0%, #ff8c7f 21%, #f99185 52%, #cf556c 78%, #b12a5b 100%);
+  --theme-primary: #cf556c;
+  --theme-secondary: #ff8177;
 }
 
-/* Clean scrollbar */
+.theme-gradient-bg {
+  background-image: var(--theme-gradient);
+}
+
+.theme-gradient-text {
+  background-image: var(--theme-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* WebGradients 002 "Young Passion"
+   Reference: linear-gradient(to right, #ff8177 0%, #ff867a 0%, #ff8c7f 21%, #f99185 52%, #cf556c 78%, #b12a5b 100%) */
+
+.bg-young-passion {
+  background-image: linear-gradient(135deg, #ff8177 0%, #ff867a 0%, #ff8c7f 21%, #f99185 52%, #cf556c 78%, #b12a5b 100%);
+}
+
+.bg-young-passion-h {
+  background-image: linear-gradient(to right, #ff8177 0%, #ff867a 0%, #ff8c7f 21%, #f99185 52%, #cf556c 78%, #b12a5b 100%);
+}
+
+.text-young-passion {
+  background-image: linear-gradient(to right, #ff8177 0%, #f99185 35%, #cf556c 75%, #b12a5b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.glow-young-passion {
+  box-shadow: 0 0 35px -5px rgba(207, 85, 108, 0.4), 0 0 15px -3px rgba(255, 129, 119, 0.25);
+}
+
+/* Custom crisp slider & controls dynamically tied to active theme */
+input[type="range"] {
+  accent-color: var(--theme-primary, #cf556c);
+}
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--theme-primary, #cf556c);
+}
+
+/* Glass card styling */
+.glass-panel {
+  background: rgba(18, 13, 20, 0.82);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 129, 119, 0.16);
+}
+
+.glass-panel-subtle {
+  background: rgba(22, 15, 24, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Clean scrollbar with dynamic theme tint */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(20, 10, 16, 0.4);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--theme-primary, rgba(207, 85, 108, 0.4));
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--theme-secondary, rgba(255, 129, 119, 0.7));
 }

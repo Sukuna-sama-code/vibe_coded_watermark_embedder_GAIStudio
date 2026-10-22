@@ -7,7 +7,17 @@ import {
   WatermarkType,
 } from '../types';
 import { embedSteganography } from './stegoEngine';
-import { generateCryptographicSignature } from './cryptoUtils';
+import { generateCryptographicSignature, sha256String } from './cryptoUtils';
+import { encodeZeroWidthCanary } from './honeytokenEngine';
+import { drawC2paBadgePin } from './c2paEngine';
+import {
+  applyAntiAiPoisonPerturbation,
+  generateAdversarialNoiseVisualizer,
+} from './antiAiPoisonEngine';
+import {
+  analyzeImageSaliency,
+  renderSaliencyHeatmapOverlay,
+} from './contentAwarePlacement';
 
 export interface RenderWatermarkOptions {
   canvas: HTMLCanvasElement;
@@ -143,13 +153,33 @@ export async function renderWatermarkOnCanvas(
   ctx.drawImage(baseImage, 0, 0, width, height);
   ctx.restore();
 
-  // Helper for text formatting with variables
+  // Helper for text formatting with variables and Honeytoken Canary injection
   const formatText = (template: string) => {
-    return template
-      .replace(/{name}/g, forensics?.recipientName || 'Holder')
-      .replace(/{cert_id}/g, forensics?.certificateId || 'CERT-0001')
-      .replace(/{date}/g, forensics?.issueDate || new Date().toISOString().split('T')[0])
-      .replace(/{issuer}/g, forensics?.issuingAuthority || 'MarkSecure Authority');
+    let formatted = template
+      .replace(/{name}/gi, forensics?.recipientName || 'Holder')
+      .replace(/{cert_id}/gi, forensics?.certificateId || 'CERT-0001')
+      .replace(/{date}/gi, forensics?.issueDate || (() => {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      })())
+      .replace(/{issuer}/gi, forensics?.issuingAuthority || 'MarkSecure Authority')
+      .replace(/{org}/gi, forensics?.issuingAuthority || 'MarkSecure Authority')
+      .replace(/{organization}/gi, forensics?.issuingAuthority || 'MarkSecure Authority')
+      .replace(/{year}/gi, String(new Date().getFullYear()));
+
+    // Inject invisible zero-width canary tripwire if honeytokens are armed
+    if (forensics?.enableHoneytokens && forensics?.honeytokenCanaryId) {
+      const zwCanary = encodeZeroWidthCanary(forensics.honeytokenCanaryId);
+      if (formatted.length > 1) {
+        formatted = formatted.slice(0, 1) + zwCanary + formatted.slice(1);
+      } else {
+        formatted = formatted + zwCanary;
+      }
+    }
+    return formatted;
   };
 
   // 2. Render Tiled mode if enabled (watermark.ws style pattern)
@@ -187,7 +217,25 @@ export async function renderWatermarkOnCanvas(
     await renderForensicBadges(ctx, width, height, forensics);
   }
 
-  // 4. Steganography Embedding (Invisible pixel-level LSB)
+  // 4. Render C2PA Content Credentials ("CR") Badge Pin
+  if (forensics?.showC2paBadge || forensics?.enableC2paCredentials) {
+    drawC2paBadgePin(ctx, width, height, 'top-right');
+  }
+
+  // 5. Dual-Layer Anti-AI Poisoning Shield (Layer 2 - Direct countermeasure to NeurIPS 2024 paper)
+  // Applied BEFORE steganography so the adversarial phase perturbation is embedded,
+  // while invisible steganographic bitstreams write cleanly on top.
+  if (forensics?.enableAntiAiPoisoning) {
+    const poisonData = ctx.getImageData(0, 0, width, height);
+    applyAntiAiPoisonPerturbation(
+      poisonData,
+      forensics.antiAiPoisonEpsilon || 4,
+      forensics.antiAiPoisonIntensity || 'balanced'
+    );
+    ctx.putImageData(poisonData, 0, 0);
+  }
+
+  // 6. Steganography Embedding (Layer 1 - Invisible pixel-level multi-quadrant LSB)
   if (forensics?.embedSteganography) {
     const imgData = ctx.getImageData(0, 0, width, height);
     const signature = generateCryptographicSignature(
@@ -196,17 +244,44 @@ export async function renderWatermarkOnCanvas(
       forensics.issueDate
     );
 
-    embedSteganography(imgData, {
-      magic: 'MKSEC1',
-      certId: forensics.certificateId,
-      recipient: forensics.recipientName,
-      issuer: forensics.issuingAuthority,
-      timestamp: Date.now(),
-      hash: forensics.certificateId.slice(-8),
-      signature,
-      securityLevel: forensics.securityLevel,
-    });
+    const c2paHashRef = forensics.enableC2paCredentials ? (await sha256String(`C2PA-${forensics.certificateId}`)).slice(0, 12) : undefined;
+    const antiAiHashRef = forensics.enableAntiAiPoisoning ? (await sha256String(`ANTI-AI-L-INF-${forensics.certificateId}`)).slice(0, 12) : undefined;
+
+    embedSteganography(
+      imgData,
+      {
+        magic: 'MKSEC2',
+        certId: forensics.certificateId,
+        recipient: forensics.recipientName,
+        issuer: forensics.issuingAuthority,
+        timestamp: Date.now(),
+        hash: forensics.certificateId.slice(-8),
+        signature,
+        securityLevel: forensics.securityLevel,
+        honeytokenCanary: forensics.enableHoneytokens ? forensics.honeytokenCanaryId : undefined,
+        c2paManifestHash: c2paHashRef,
+        antiAiPoisonHash: antiAiHashRef,
+      },
+      forensics.antiRemoverArmor !== false
+    );
     ctx.putImageData(imgData, 0, 0);
+  }
+
+  // 7. Preview Mode: Amplified Adversarial Perturbation Noise Inspector (15x amplified lattice)
+  if (forensics?.showAdversarialNoisePreview) {
+    const noiseVis = generateAdversarialNoiseVisualizer(width, height, forensics.antiAiPoisonEpsilon || 4);
+    ctx.putImageData(noiseVis, 0, 0);
+  }
+
+  // 8. Preview Mode: Saliency & Inpaint Vulnerability Heatmap Overlay
+  if (forensics?.showSaliencyHeatmap) {
+    const saliency = analyzeImageSaliency(ctx, width, height);
+    renderSaliencyHeatmapOverlay(
+      canvas,
+      saliency,
+      positionConfig.offsetX,
+      positionConfig.offsetY
+    );
   }
 }
 

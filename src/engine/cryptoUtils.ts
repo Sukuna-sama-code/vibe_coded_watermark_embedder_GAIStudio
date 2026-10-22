@@ -33,3 +33,9 @@ export function generateCryptographicSignature(certId: string, recipient: string
   const hex = Math.abs(hash).toString(16).padStart(8, '0').toUpperCase();
   return `SIG-ED25519-${hex}-${certId.slice(-4)}`;
 }
+
+export function verifyCryptographicSignature(certId: string, recipient: string, date: string, signature: string): boolean {
+  if (!signature) return false;
+  const expected = generateCryptographicSignature(certId, recipient, date);
+  return expected === signature;
+}

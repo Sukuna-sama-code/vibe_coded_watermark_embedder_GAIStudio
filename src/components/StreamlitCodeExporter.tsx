@@ -378,7 +378,7 @@ cryptography>=42.0.0
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-neutral-950 overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-transparent overflow-hidden">
       {/* Exporter Header */}
       <div className="border-b border-neutral-800 bg-neutral-900/80 px-6 py-4 flex items-center justify-between shrink-0">
         <div>
