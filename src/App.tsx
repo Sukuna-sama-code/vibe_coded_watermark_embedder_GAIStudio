@@ -13,6 +13,7 @@ import {
   ForensicSecurityConfig,
   MarkpackPreset,
 } from './types';
+import { FoilType } from './engine/foilShaderEngine';
 import { DEFAULT_PRESETS } from './engine/presets';
 import {
   SAMPLE_CERTIFICATE_URL,
@@ -23,7 +24,6 @@ import { Navbar } from './components/Navbar';
 import { WatermarkCanvas } from './components/WatermarkCanvas';
 import { ControlPanel } from './components/ControlPanel';
 import { CertificateTemplatesTab } from './components/CertificateTemplatesTab';
-import { VideoStudio } from './components/VideoStudio';
 import { ForensicsVerifier } from './components/ForensicsVerifier';
 import { StreamlitCodeExporter } from './components/StreamlitCodeExporter';
 import { BatchProcessor } from './components/BatchProcessor';
@@ -35,6 +35,12 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { GeminiAiHub } from './components/GeminiAiHub';
 import { C2paInspectorModal } from './components/C2paInspectorModal';
 import { ShowcaseModal } from './components/ShowcaseModal';
+import { DefaultImageModal, DefaultUnifiedSampleItem } from './components/DefaultImageModal';
+import { exportStudioCheckpointZip } from './engine/checkpointExporter';
+import {
+  generateProceduralCertificate,
+  generateProceduralPhotograph,
+} from './engine/sampleGenerators';
 import { createC2paManifest } from './engine/c2paEngine';
 import { analyzeImageSaliency } from './engine/contentAwarePlacement';
 import { C2paManifestData } from './types';
@@ -55,9 +61,43 @@ export default function App() {
   const [isPaletteModalOpen, setIsPaletteModalOpen] = useState<boolean>(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [isShowcaseOpen, setIsShowcaseOpen] = useState<boolean>(false);
+  const [isDefaultImageModalOpen, setIsDefaultImageModalOpen] = useState<boolean>(false);
+  const [defaultImageTab, setDefaultImageTab] = useState<'image' | 'certificate' | 'photo'>('image');
   const [customBrandLogo, setCustomBrandLogo] = useState<string | null>(null);
   const [activeGradient, setActiveGradient] = useState<WebGradient>(getSavedWebGradient);
   const [atmosphere, setAtmosphere] = useState<'radiant' | 'velvet' | 'sunset'>('radiant');
+
+  // Reversible UI Layout Management (No horizontal scrollbars & streamlined workspace)
+  const [uiLayout, setUiLayout] = useState<'modern' | 'classic'>(() => {
+    return (localStorage.getItem('marksecure_ui_layout') as 'modern' | 'classic') || 'modern';
+  });
+  const [showRestoreNotice, setShowRestoreNotice] = useState<boolean>(() => {
+    return localStorage.getItem('marksecure_layout_banner_dismissed') !== 'true';
+  });
+  const [revertToast, setRevertToast] = useState<string | null>(null);
+
+  const handleRevertToClassic = () => {
+    setUiLayout('classic');
+    localStorage.setItem('marksecure_ui_layout', 'classic');
+    setShowRestoreNotice(false);
+    localStorage.setItem('marksecure_layout_banner_dismissed', 'true');
+    soundEngine.playLockClick();
+    setRevertToast('Restored to Classic Layout. Revert option has been automatically removed.');
+    setTimeout(() => setRevertToast(null), 4500);
+  };
+
+  const handleKeepModern = () => {
+    setShowRestoreNotice(false);
+    localStorage.setItem('marksecure_layout_banner_dismissed', 'true');
+    soundEngine.playPassSound();
+  };
+
+  const handleToggleLayout = () => {
+    const next = uiLayout === 'modern' ? 'classic' : 'modern';
+    setUiLayout(next);
+    localStorage.setItem('marksecure_ui_layout', next);
+    soundEngine.playLockClick();
+  };
 
   // Text watermark state initialized from first preset
   const [textConfig, setTextConfig] = useState<TextWatermarkConfig>(
@@ -83,6 +123,10 @@ export default function App() {
   const [forensics, setForensics] = useState<ForensicSecurityConfig>(
     DEFAULT_PRESETS[0].forensics
   );
+
+  // Metallic Foil Shader Simulation
+  const [activeFoil, setActiveFoil] = useState<FoilType>('none');
+  const [foilIntensity, setFoilIntensity] = useState<number>(0.85);
 
   // Loaded HTML Image objects
   const [baseImage, setBaseImage] = useState<HTMLImageElement | null>(null);
@@ -130,23 +174,106 @@ export default function App() {
   };
 
   const handleLoadSampleCert = () => {
+    soundEngine.playLockClick();
+    setCurrentMode('image');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       setBaseImage(img);
       handleApplyPreset('cert-seal-qr');
+      soundEngine.playPassSound();
+    };
+    img.onerror = () => {
+      const fallbackData = generateProceduralCertificate();
+      const fallbackImg = new Image();
+      fallbackImg.onload = () => {
+        setBaseImage(fallbackImg);
+        handleApplyPreset('cert-seal-qr');
+        soundEngine.playPassSound();
+      };
+      fallbackImg.src = fallbackData;
     };
     img.src = SAMPLE_CERTIFICATE_URL;
   };
 
   const handleLoadSamplePhoto = () => {
+    soundEngine.playLockClick();
+    setCurrentMode('image');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       setBaseImage(img);
       handleApplyPreset('photo-signature');
+      soundEngine.playPassSound();
+    };
+    img.onerror = () => {
+      const fallbackData = generateProceduralPhotograph();
+      const fallbackImg = new Image();
+      fallbackImg.onload = () => {
+        setBaseImage(fallbackImg);
+        handleApplyPreset('photo-signature');
+        soundEngine.playPassSound();
+      };
+      fallbackImg.src = fallbackData;
     };
     img.src = SAMPLE_PHOTOGRAPH_URL;
+  };
+
+  const handleOpenDefaultImage = (tab: 'image' | 'certificate' | 'photo' = 'image') => {
+    setDefaultImageTab(tab);
+    setIsDefaultImageModalOpen(true);
+  };
+
+  const handleSelectDefaultImageForStudio = (imageEl: HTMLImageElement, sample: DefaultUnifiedSampleItem) => {
+    setBaseImage(imageEl);
+    setCurrentMode('image');
+    setWatermarkType('both');
+    setTextConfig((prev) => ({
+      ...prev,
+      text: `${sample.title.toUpperCase()} • MARKSECURE PROTECTED`,
+      fontSize: 22,
+      opacity: 0.75,
+    }));
+    setForensics((prev) => ({
+      ...prev,
+      recipientName: sample.title,
+      certId: `MKSEC-${sample.id.toUpperCase()}`,
+      issuingAuthority: 'MarkSecure Authenticity Authority',
+      enableC2paCredentials: true,
+      showC2paBadge: true,
+    }));
+    soundEngine.playPassSound();
+  };
+
+  const handleSelectDefaultImageForForensics = (dataUrl: string, _sample: DefaultUnifiedSampleItem) => {
+    setVerifierInitialImage(dataUrl);
+    setCurrentMode('verify');
+    soundEngine.playPassSound();
+  };
+
+  const handleSaveCheckpoint = async () => {
+    const watermarkConfig = {
+      text: textConfig,
+      logo: logoConfig,
+      position: positionConfig,
+      forensics,
+      watermarkType,
+    };
+    await exportStudioCheckpointZip({
+      config: watermarkConfig as any,
+      activeGradient,
+      activeAtmosphereId: atmosphere,
+      currentImage: baseImage
+        ? {
+            name: 'studio-active-image.png',
+            width: baseImage.naturalWidth || baseImage.width,
+            height: baseImage.naturalHeight || baseImage.height,
+            dataUrl: baseImage.src,
+          }
+        : null,
+      canvasElement: studioCanvasRef.current,
+    });
+    soundEngine.playPassSound();
   };
 
   const handleUploadUserImage = (file: File) => {
@@ -394,8 +521,8 @@ export default function App() {
           style={{
             background:
               atmosphere === 'radiant'
-                ? 'radial-gradient(circle at 50% 30%, rgba(18, 8, 15, 0.45) 0%, rgba(14, 5, 11, 0.85) 100%)'
-                : 'radial-gradient(circle at 50% 30%, rgba(16, 7, 13, 0.6) 0%, rgba(10, 4, 8, 0.92) 100%)',
+                ? 'radial-gradient(circle at 50% 30%, rgba(10, 10, 14, 0.45) 0%, rgba(5, 5, 8, 0.88) 100%)'
+                : 'radial-gradient(circle at 50% 30%, rgba(8, 8, 12, 0.6) 0%, rgba(4, 4, 6, 0.94) 100%)',
           }}
         />
       </div>
@@ -405,9 +532,11 @@ export default function App() {
         currentMode={currentMode}
         onSelectMode={setCurrentMode}
         onOpenExport={() => setIsExportOpen(true)}
+        onSaveCheckpoint={handleSaveCheckpoint}
         onOpenGuide={() => setIsGuideOpen(true)}
         onOpenLogoModal={() => setIsLogoModalOpen(true)}
         onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
+        onOpenDefaultImage={handleOpenDefaultImage}
         activeGradient={activeGradient}
         customBrandLogo={customBrandLogo}
         atmosphere={atmosphere}
@@ -416,7 +545,53 @@ export default function App() {
         onLoadSamplePhoto={handleLoadSamplePhoto}
         onOpenShowcase={() => setIsShowcaseOpen(true)}
         onOpenC2paInspector={handleOpenC2paInspector}
+        uiLayout={uiLayout}
+        onToggleLayout={handleToggleLayout}
       />
+
+      {/* Reversible Layout Restore Banner (Auto-removed once reverted or dismissed) */}
+      {showRestoreNotice && uiLayout === 'modern' && (
+        <div className="bg-gradient-to-r from-[#20091b] via-[#2c0e25] to-[#1a0717] border-b border-amber-400/40 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-200 z-30 shrink-0 shadow-lg">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <span className="font-bold text-amber-300">Layout Refreshed:</span>
+            <span className="text-neutral-300 text-[11px] sm:text-xs">
+              Horizontal scrollbars removed, video retired, and quick starters moved to the canvas command hub.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRevertToClassic}
+              className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-semibold cursor-pointer transition-all hover:scale-105 active:scale-95 text-[11px]"
+              title="Revert back to the classic layout"
+            >
+              ↩ Revert to Classic Layout
+            </button>
+            <button
+              type="button"
+              onClick={handleKeepModern}
+              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium cursor-pointer transition-all text-[11px]"
+              title="Keep this streamlined layout"
+            >
+              Keep & Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Temporary Reverted Notification Toast */}
+      {revertToast && (
+        <div className="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2 text-xs text-emerald-200 flex items-center justify-between z-30 shrink-0 animate-in fade-in duration-150">
+          <span className="font-medium">{revertToast}</span>
+          <button
+            onClick={() => setRevertToast(null)}
+            className="text-emerald-300 hover:text-white text-xs px-2 py-0.5 rounded cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Main Workspace Frame */}
       <main className="flex-1 flex overflow-hidden relative z-10">
@@ -447,6 +622,13 @@ export default function App() {
             canRedo={historyPointer < historyStack.length - 1}
             onLoadSampleCert={handleLoadSampleCert}
             onLoadSamplePhoto={handleLoadSamplePhoto}
+            onOpenDefaultImage={handleOpenDefaultImage}
+            uiLayout={uiLayout}
+            onNavigateToMode={(mode) => setCurrentMode(mode)}
+            activeFoil={activeFoil}
+            onChangeActiveFoil={setActiveFoil}
+            foilIntensity={foilIntensity}
+            onChangeFoilIntensity={setFoilIntensity}
           />
           <ControlPanel
             watermarkType={watermarkType}
@@ -483,6 +665,10 @@ export default function App() {
             onExportMarkpack={handleExportMarkpack}
             onImportMarkpack={handleImportMarkpack}
             onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
+            activeFoil={activeFoil}
+            onChangeActiveFoil={setActiveFoil}
+            foilIntensity={foilIntensity}
+            onChangeFoilIntensity={setFoilIntensity}
           />
         </div>
 
@@ -506,19 +692,6 @@ export default function App() {
           />
         )}
 
-        {currentMode === 'video' && (
-          <VideoStudio
-            watermarkType={watermarkType}
-            onChangeWatermarkType={setWatermarkType}
-            textConfig={textConfig}
-            onChangeTextConfig={(cfg) => setTextConfig((t) => ({ ...t, ...cfg }))}
-            logoConfig={logoConfig}
-            onChangeLogoConfig={(cfg) => setLogoConfig((l) => ({ ...l, ...cfg }))}
-            forensics={forensics}
-            customLogoImage={customLogoImage}
-          />
-        )}
-
         {currentMode === 'verify' && (
           <ForensicsVerifier
             currentCanvasRef={studioCanvasRef}
@@ -526,6 +699,7 @@ export default function App() {
             initialImageSrc={verifierInitialImage}
             onClearInitialImage={() => setVerifierInitialImage(null)}
             onNavigateToBatch={() => setCurrentMode('batch')}
+            onOpenDefaultImage={handleOpenDefaultImage}
           />
         )}
 
@@ -586,30 +760,23 @@ export default function App() {
         onSelectAtmosphere={setAtmosphere}
       />
 
-      {/* Floating Feedback Button moved horizontally to the border of the Text/Logo control tabs */}
+      {/* Floating Feedback Trigger: Restored to previous safe floating position away from canvas controls and control panel */}
       <button
-        onClick={() => setIsFeedbackOpen(true)}
-        style={{
-          borderColor: `${activeGradient.primaryColor}55`,
-          boxShadow: `0 8px 24px -4px ${activeGradient.primaryColor}40`,
+        onClick={() => {
+          soundEngine.playLockClick();
+          setIsFeedbackOpen(true);
         }}
-        className={`fixed bottom-4 z-40 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#180816]/90 hover:bg-[#250d22] backdrop-blur-xl border text-neutral-200 hover:text-white transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl cursor-pointer group ${
-          currentMode === 'image' || currentMode === 'video' || currentMode === 'templates'
-            ? 'right-4 sm:right-[326px] lg:right-[390px]'
-            : 'right-4'
+        className={`fixed z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-200 hover:text-white bg-[#1a0815]/90 hover:bg-[#2b0e23] border border-rose-400/35 hover:border-rose-400/70 shadow-lg backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95 ${
+          currentMode === 'image'
+            ? 'bottom-3 left-4 sm:left-6'
+            : 'bottom-3 right-4 sm:right-6'
         }`}
-        title="Send feedback about MarkSecure Studio"
-        aria-label="Send feedback"
+        title="Share Feedback & Report Issues"
+        aria-label="Open Feedback modal"
       >
-        <div
-          className="w-2 h-2 rounded-full animate-pulse"
-          style={{ backgroundColor: activeGradient.secondaryColor }}
-        />
-        <MessageSquareHeart
-          className="w-4 h-4 transition-transform group-hover:scale-110"
-          style={{ color: activeGradient.secondaryColor }}
-        />
-        <span className="text-xs font-semibold tracking-wide">Feedback</span>
+        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+        <MessageSquareHeart className="w-3.5 h-3.5 text-rose-400" />
+        <span>Feedback</span>
       </button>
 
       {/* Feedback Modal */}
@@ -617,6 +784,16 @@ export default function App() {
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
         activeGradient={activeGradient}
+      />
+
+      {/* Unified Default Image Library Modal (Image Samples, Certificate Samples, 4K Photo Samples) */}
+      <DefaultImageModal
+        isOpen={isDefaultImageModalOpen}
+        onClose={() => setIsDefaultImageModalOpen(false)}
+        onSelectImageForStudio={handleSelectDefaultImageForStudio}
+        onSelectImageForForensics={handleSelectDefaultImageForForensics}
+        activeGradient={activeGradient}
+        initialTab={defaultImageTab}
       />
 
       {/* C2PA Content Credentials Inspector Modal */}

@@ -40,6 +40,8 @@ import {
   FileText,
   RefreshCw,
   GraduationCap,
+  Tv,
+  Images,
 } from 'lucide-react';
 
 import { SAMPLE_CERTIFICATE_URL } from '../assets/sampleAssets';
@@ -52,6 +54,7 @@ interface ForensicsVerifierProps {
   initialImageSrc?: string | null;
   onClearInitialImage?: () => void;
   onNavigateToBatch?: () => void;
+  onOpenDefaultImage?: (tab?: 'image' | 'certificate' | 'photo') => void;
 }
 
 export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
@@ -60,6 +63,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   initialImageSrc,
   onClearInitialImage,
   onNavigateToBatch,
+  onOpenDefaultImage,
 }) => {
   const [imageSrc, setImageSrc] = useState<string | null>(initialImageSrc || null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
@@ -658,6 +662,17 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
               <span>Test 100% Protected Demo</span>
             </button>
 
+            {onOpenDefaultImage && (
+              <button
+                onClick={() => onOpenDefaultImage('image')}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 transition-all cursor-pointer font-medium hover:scale-105 active:scale-95 shadow-xs"
+                title="Load a sample from the Default Image Library for forensic steganography audit"
+              >
+                <Images className="w-3.5 h-3.5 text-amber-400" />
+                <span>Default Image Samples</span>
+              </button>
+            )}
+
             {onNavigateToBatch && (
               <button
                 onClick={onNavigateToBatch}
@@ -1041,6 +1056,20 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
                   <FileCheck className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Scan Studio Active Image</span>
                 </button>
+
+                {onOpenDefaultImage && (
+                  <button
+                    onClick={() => {
+                      soundEngine.playLockClick();
+                      onOpenDefaultImage('image');
+                    }}
+                    className="w-full sm:w-auto px-4 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-semibold rounded-xl transition-colors border border-amber-400/35 cursor-pointer flex items-center justify-center gap-1.5"
+                    title="Load from Default Image Library: Image Samples, Certificate Samples & 4K Photos"
+                  >
+                    <Images className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Choose from Default Image</span>
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -8,6 +8,7 @@ import {
   AnchorPosition,
   BlendMode,
 } from '../types';
+import { FoilType } from '../engine/foilShaderEngine';
 import { WebGradient, WEB_GRADIENTS, saveWebGradient } from '../engine/webGradients';
 import { DEFAULT_PRESETS } from '../engine/presets';
 import { generateCertId } from '../engine/cryptoUtils';
@@ -61,6 +62,10 @@ interface ControlPanelProps {
   onExportMarkpack?: (name?: string) => void;
   onImportMarkpack?: (file: File) => void;
   onOpenPaletteModal?: () => void;
+  activeFoil?: FoilType;
+  onChangeActiveFoil?: (foil: FoilType) => void;
+  foilIntensity?: number;
+  onChangeFoilIntensity?: (intensity: number) => void;
 }
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({
@@ -83,6 +88,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onExportMarkpack,
   onImportMarkpack,
   onOpenPaletteModal,
+  activeFoil = 'none',
+  onChangeActiveFoil,
+  foilIntensity = 0.85,
+  onChangeFoilIntensity,
 }) => {
   const [activeTab, setActiveTab] = useState<'text' | 'logo' | 'position' | 'forensics' | 'presets'>('text');
 
@@ -811,6 +820,75 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               <p className="text-[11px] text-neutral-400 leading-relaxed">
                 Embeds dynamic credentials, QR code verification, and custom steganographic bitstreams into certificates and files.
               </p>
+            </div>
+
+            {/* SECTION: HOT-STAMPED METALLIC FOIL & 3D SHEEN */}
+            <div
+              className="p-3.5 rounded-xl border space-y-3 shadow-lg transition-colors duration-300 backdrop-blur-md"
+              style={{
+                background: `linear-gradient(135deg, ${activeGradient.primaryColor}16 0%, #150714 100%)`,
+                borderColor: `${activeGradient.primaryColor}38`,
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span
+                  className="font-semibold text-xs flex items-center gap-1.5"
+                  style={{ color: activeGradient.secondaryColor }}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  Hot-Stamped Metallic Foil Simulation
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-neutral-300 border border-white/10">
+                  GPU 120 FPS
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-400 leading-relaxed">
+                Simulates physical hot-stamped reflective foil that dynamically reflects studio light as your cursor moves across the canvas.
+              </p>
+
+              {/* Foil Preset Selector Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {[
+                  { id: 'none', label: 'None', desc: 'Standard Print', bg: 'bg-neutral-900 border-white/10 text-neutral-300' },
+                  { id: 'gold', label: '24K Gold', desc: 'Reflective Gold', bg: 'bg-gradient-to-r from-amber-600/30 to-yellow-500/30 border-amber-400/40 text-amber-200' },
+                  { id: 'rose-gold', label: 'Rose Gold', desc: 'Warm Copper', bg: 'bg-gradient-to-r from-rose-600/30 to-pink-500/30 border-rose-400/40 text-rose-200' },
+                  { id: 'hologram', label: 'Hologram', desc: 'Rainbow Shimmer', bg: 'bg-gradient-to-r from-cyan-600/30 via-purple-600/30 to-pink-600/30 border-cyan-400/40 text-cyan-200' },
+                  { id: 'obsidian', label: 'Obsidian', desc: 'Chrome Mirror', bg: 'bg-gradient-to-r from-slate-700/40 to-zinc-600/40 border-slate-400/40 text-slate-200' },
+                ].map((foil) => (
+                  <button
+                    key={foil.id}
+                    type="button"
+                    onClick={() => onChangeActiveFoil?.(foil.id as FoilType)}
+                    className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      activeFoil === foil.id
+                        ? 'ring-2 ring-amber-400 shadow-md font-semibold'
+                        : 'opacity-70 hover:opacity-100 hover:scale-[1.02]'
+                    } ${foil.bg}`}
+                  >
+                    <span className="text-xs font-semibold">{foil.label}</span>
+                    <span className="text-[10px] opacity-75">{foil.desc}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Intensity Slider */}
+              {activeFoil !== 'none' && (
+                <div className="pt-2 border-t border-white/10 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-neutral-300">
+                    <span>Foil Sheen Reflectivity</span>
+                    <span className="font-mono text-amber-300">{Math.round((foilIntensity || 0.85) * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.3"
+                    max="1.0"
+                    step="0.05"
+                    value={foilIntensity || 0.85}
+                    onChange={(e) => onChangeFoilIntensity?.(parseFloat(e.target.value))}
+                    className="w-full accent-amber-400 cursor-pointer"
+                  />
+                </div>
+              )}
             </div>
 
             <div>

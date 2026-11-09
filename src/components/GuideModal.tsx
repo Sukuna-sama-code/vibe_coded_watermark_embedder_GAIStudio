@@ -6,7 +6,6 @@ import {
   QrCode,
   FileCheck,
   Layers,
-  Video,
   Code,
   ArrowRight,
   Bot,
@@ -70,16 +69,6 @@ export const GuideModal: React.FC<GuideModalProps> = ({
       description:
         'Scan pixel bitstreams for invisible LSB signatures, verify cryptographic hashes, and test the anti-remover attack simulators with live audit scores.',
       buttonText: 'Open Forensic Verifier',
-    },
-    {
-      mode: 'video',
-      title: 'Video Studio & Animation',
-      icon: <Video className="w-4 h-4 text-purple-400" />,
-      color: 'border-purple-500/30 hover:border-purple-400 hover:bg-purple-950/20',
-      badgeColor: 'text-purple-400 group-hover:text-purple-300',
-      description:
-        'Overlay dynamic watermarks onto MP4/WebM videos with bouncing floating trajectories, dynamic tags {date}, {org}, and instant video recording.',
-      buttonText: 'Open Video Studio',
     },
     {
       mode: 'batch',

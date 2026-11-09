@@ -22,7 +22,7 @@ import { stegoWorkerManager } from './workerClient';
 
 export interface RenderWatermarkOptions {
   canvas: HTMLCanvasElement;
-  baseImage: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
+  baseImage: HTMLImageElement | HTMLCanvasElement;
   type: WatermarkType;
   textConfig: TextWatermarkConfig;
   logoConfig?: LogoWatermarkConfig;

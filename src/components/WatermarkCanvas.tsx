@@ -34,8 +34,17 @@ import {
   X,
   Stamp,
   HelpCircle,
+  Award,
+  FileSpreadsheet,
+  FileSearch,
+  Camera,
+  Cpu,
+  ArrowRight,
+  ShieldCheck,
+  Tv,
+  Images,
 } from 'lucide-react';
-import { FloatingSecondaryStamp, AnchorPosition } from '../types';
+import { FloatingSecondaryStamp, AnchorPosition, MediaMode } from '../types';
 
 interface WatermarkCanvasProps {
   baseImage: HTMLImageElement | null;
@@ -59,6 +68,13 @@ interface WatermarkCanvasProps {
   canRedo?: boolean;
   onLoadSampleCert?: () => void;
   onLoadSamplePhoto?: () => void;
+  onOpenDefaultImage?: (tab?: 'image' | 'certificate' | 'photo') => void;
+  uiLayout?: 'modern' | 'classic';
+  onNavigateToMode?: (mode: MediaMode) => void;
+  activeFoil?: FoilType;
+  onChangeActiveFoil?: (foil: FoilType) => void;
+  foilIntensity?: number;
+  onChangeFoilIntensity?: (intensity: number) => void;
 }
 
 export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
@@ -83,12 +99,20 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
   canRedo = false,
   onLoadSampleCert,
   onLoadSamplePhoto,
+  onOpenDefaultImage,
+  uiLayout = 'modern',
+  onNavigateToMode,
+  activeFoil: propActiveFoil,
+  onChangeActiveFoil,
+  foilIntensity: propFoilIntensity,
+  onChangeFoilIntensity,
 }) => {
   const internalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const rawBaseCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cachedWatermarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const loupeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Direct DOM Refs for zero-lag 120 FPS Loupe HUD
   const loupeHUDRef = useRef<HTMLDivElement | null>(null);
@@ -129,8 +153,22 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
   const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
 
   // Metallic Foil Shader Simulation
-  const [activeFoil, setActiveFoil] = useState<FoilType>('none');
-  const [foilIntensity, setFoilIntensity] = useState<number>(0.85);
+  const [internalActiveFoil, setInternalActiveFoil] = useState<FoilType>('none');
+  const [internalFoilIntensity, setInternalFoilIntensity] = useState<number>(0.85);
+
+  const activeFoil = propActiveFoil !== undefined ? propActiveFoil : internalActiveFoil;
+  const setActiveFoil = (foil: FoilType | ((prev: FoilType) => FoilType)) => {
+    const nextVal = typeof foil === 'function' ? foil(activeFoil) : foil;
+    if (onChangeActiveFoil) onChangeActiveFoil(nextVal);
+    else setInternalActiveFoil(nextVal);
+  };
+
+  const foilIntensity = propFoilIntensity !== undefined ? propFoilIntensity : internalFoilIntensity;
+  const setFoilIntensity = (intensity: number | ((prev: number) => number)) => {
+    const nextVal = typeof intensity === 'function' ? intensity(foilIntensity) : intensity;
+    if (onChangeFoilIntensity) onChangeFoilIntensity(nextVal);
+    else setInternalFoilIntensity(nextVal);
+  };
 
   const canvasRef = exportCanvasRef || internalCanvasRef;
 
@@ -349,6 +387,11 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
         rawCtx.drawImage(baseImage, 0, 0);
       }
     }
+
+    // If active foil is chosen, render resting sheen at center
+    if (activeFoil !== 'none') {
+      renderFoilSheenOverlay(canvas, activeFoil, { x: 0.5, y: 0.5 }, foilIntensity);
+    }
   }, [
     baseImage,
     watermarkType,
@@ -359,6 +402,8 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     customLogoImage,
     canvasRef,
     isDragging,
+    activeFoil,
+    foilIntensity,
   ]);
 
   useEffect(() => {
@@ -545,13 +590,13 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     <div className="flex-1 flex flex-col h-full bg-transparent overflow-hidden relative">
       {/* Top canvas toolbar */}
       <div
-        className="h-11 border-b bg-[#160a13]/70 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between text-xs text-neutral-300 select-none transition-colors duration-500 overflow-x-auto shrink-0 w-full"
+        className="h-11 border-b bg-black/60 backdrop-blur-xl px-2 sm:px-3 flex items-center justify-between text-xs text-neutral-300 select-none transition-colors duration-500 shrink-0 w-full overflow-x-auto overflow-y-hidden no-scrollbar gap-2"
         style={{ borderColor: `${activeGradient.primaryColor}25` }}
       >
         {/* Left: Upload and File Info */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <label
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-[#250f1d] hover:bg-[#36152a] text-white rounded-lg border cursor-pointer transition-all shadow-sm shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-white/5 hover:bg-white/10 text-white rounded-lg border border-white/15 cursor-pointer transition-all shadow-sm shrink-0 whitespace-nowrap"
             style={{ borderColor: `${activeGradient.primaryColor}40` }}
           >
             <Upload className="w-3.5 h-3.5" style={{ color: activeGradient.secondaryColor }} />
@@ -635,7 +680,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
           </button>
 
           {/* 3. Interactive Foil Shader Simulation Dropdown */}
-          <div className="flex items-center gap-1 bg-[#220d1c]/80 border border-white/15 rounded-lg px-2 py-0.5 text-xs shrink-0">
+          <div className="flex items-center gap-1.5 bg-black/60 border border-white/15 rounded-lg px-2 py-0.5 text-xs shrink-0 shadow-xs hover:border-white/30 transition-colors">
             <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
             <select
               value={activeFoil}
@@ -643,18 +688,15 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
                 const foil = e.target.value as FoilType;
                 setActiveFoil(foil);
                 soundEngine.playFoilSheen();
-                if (foil === 'none') {
-                  redraw();
-                }
               }}
               title="Simulate hot-stamped reflective metallic foil reacting to cursor movement"
               className="bg-transparent text-white font-medium focus:outline-none cursor-pointer text-xs pr-1"
             >
-              <option value="none" className="bg-[#180916] text-neutral-300">Foil: None</option>
-              <option value="gold" className="bg-[#180916] text-amber-300">24K Gold Foil</option>
-              <option value="rose-gold" className="bg-[#180916] text-rose-300">Rose Gold Foil</option>
-              <option value="hologram" className="bg-[#180916] text-cyan-300">Hologram Rainbow</option>
-              <option value="obsidian" className="bg-[#180916] text-slate-300">Obsidian Chrome</option>
+              <option value="none" className="bg-neutral-900 text-neutral-300">Foil: None</option>
+              <option value="gold" className="bg-neutral-900 text-amber-300">24K Gold</option>
+              <option value="rose-gold" className="bg-neutral-900 text-rose-300">Rose Gold</option>
+              <option value="hologram" className="bg-neutral-900 text-cyan-300">Hologram</option>
+              <option value="obsidian" className="bg-neutral-900 text-slate-300">Obsidian</option>
             </select>
           </div>
 
@@ -769,19 +811,6 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
 
           <span className="text-white/20">|</span>
 
-          {/* Instant Quick Export Button */}
-          <button
-            onClick={() => {
-              if (onQuickExport) onQuickExport();
-              else handleInternalQuickExport();
-            }}
-            title="Instant Quick Export (Cmd/Ctrl + E)"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition-all cursor-pointer shadow-xs shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export</span>
-          </button>
-
           {/* Keyboard Shortcuts Trigger */}
           <button
             onClick={() => {
@@ -832,90 +861,468 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
         )}
 
         {!baseImage ? (
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                soundEngine.playShutterClick();
-                onUploadImage(e.dataTransfer.files[0]);
-              }
-            }}
-            className="flex flex-col items-center justify-center p-8 sm:p-12 max-w-lg w-full text-center border-2 border-dashed rounded-2xl bg-[#140812]/85 backdrop-blur-xl transition-all shadow-2xl group animate-in fade-in zoom-in-95 duration-200"
-            style={{
-              borderColor: `${activeGradient.primaryColor}55`,
-              boxShadow: `0 20px 60px -15px ${activeGradient.primaryColor}30`,
-            }}
-          >
+          uiLayout === 'classic' ? (
             <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-105 shadow-lg"
+              onClick={(e) => {
+                if (e.target === e.currentTarget || !(e.target as HTMLElement).closest('button, label, input')) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                  soundEngine.playShutterClick();
+                  onUploadImage(e.dataTransfer.files[0]);
+                }
+              }}
+              className="flex flex-col items-center justify-center p-8 sm:p-12 max-w-lg w-full text-center border-2 border-dashed rounded-2xl bg-neutral-950/80 backdrop-blur-xl transition-all shadow-2xl group animate-in fade-in zoom-in-95 duration-200 cursor-pointer"
               style={{
-                backgroundImage: activeGradient.css,
-                boxShadow: `0 8px 24px ${activeGradient.primaryColor}50`,
+                borderColor: `${activeGradient.primaryColor}55`,
+                boxShadow: `0 20px 60px -15px ${activeGradient.primaryColor}30`,
               }}
             >
-              <Upload className="w-8 h-8 text-white" />
-            </div>
+              <div
+                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-105 shadow-lg"
+                style={{
+                  backgroundImage: activeGradient.css,
+                  boxShadow: `0 8px 24px ${activeGradient.primaryColor}50`,
+                }}
+              >
+                <Upload className="w-8 h-8 text-white" />
+              </div>
 
-            <h3 className="text-lg sm:text-xl font-bold text-white font-display mb-2">
-              Upload Your Image or Document
-            </h3>
-            <p className="text-xs text-neutral-300 max-w-sm mb-6 leading-relaxed">
-              Drag and drop any image here or click below to start securing with tamper-evident watermarks, QR credentials, and steganography.
-            </p>
+              <h3 className="text-lg sm:text-xl font-bold text-white font-display mb-2">
+                Upload Your Image or Document
+              </h3>
+              <p className="text-xs text-neutral-300 max-w-sm mb-6 leading-relaxed">
+                Click anywhere to open files, or drag and drop any image or certificate to embed tamper-evident watermarks and steganography.
+              </p>
 
-            <label
-              style={{
-                backgroundImage: activeGradient.css,
-                boxShadow: `0 4px 16px ${activeGradient.primaryColor}55`,
-              }}
-              className="px-5 py-2.5 rounded-xl font-semibold text-xs text-white hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
-            >
-              <Upload className="w-4 h-4" />
-              <span>Select Image from Computer</span>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                  style={{
+                    backgroundImage: activeGradient.css,
+                    boxShadow: `0 4px 16px ${activeGradient.primaryColor}55`,
+                  }}
+                  className="px-4 py-2 rounded-xl font-semibold text-xs text-white hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Select from Computer</span>
+                </button>
+
+                {onOpenDefaultImage && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      soundEngine.playLockClick();
+                      onOpenDefaultImage('image');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-xs font-semibold text-amber-200 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Images className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Image Samples</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    soundEngine.playStampSound();
+                    if (onOpenDefaultImage) {
+                      onOpenDefaultImage('certificate');
+                    } else if (onLoadSampleCert) {
+                      onLoadSampleCert();
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-amber-200 hover:text-white transition-all cursor-pointer"
+                >
+                  Certificate Sample
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    soundEngine.playStampSound();
+                    if (onOpenDefaultImage) {
+                      onOpenDefaultImage('photo');
+                    } else if (onLoadSamplePhoto) {
+                      onLoadSamplePhoto();
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-cyan-200 hover:text-white transition-all cursor-pointer"
+                >
+                  4K Photo Sample
+                </button>
+              </div>
+
               <input
+                ref={fileInputRef}
                 type="file"
                 accept="image/*"
                 className="hidden"
                 onChange={handleFileInput}
               />
-            </label>
 
-            {(onLoadSampleCert || onLoadSamplePhoto) && (
-              <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
-                {onLoadSampleCert && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playStampSound();
-                      onLoadSampleCert();
-                    }}
-                    className="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-amber-200 hover:text-white transition-all cursor-pointer"
-                  >
-                    Load Sample Certificate
-                  </button>
-                )}
-                {onLoadSamplePhoto && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playStampSound();
-                      onLoadSamplePhoto();
-                    }}
-                    className="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-medium text-cyan-200 hover:text-white transition-all cursor-pointer"
-                  >
-                    Load Sample 4K Photograph
-                  </button>
-                )}
+              <div className="flex items-center gap-3 mt-5 text-[11px] text-neutral-400">
+                <span>Supports PNG, JPG, WEBP, AVIF, SVG</span>
+                <span>•</span>
+                <span>Web Worker 60fps Engine</span>
               </div>
-            )}
-
-            <div className="flex items-center gap-3 mt-5 text-[11px] text-neutral-400">
-              <span>Supports PNG, JPG, WEBP, AVIF, SVG</span>
-              <span>•</span>
-              <span>Web Worker 60fps Engine</span>
             </div>
-          </div>
+          ) : (
+            <div
+              onClick={(e) => {
+                if (e.target === e.currentTarget || !(e.target as HTMLElement).closest('button, label, input')) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="w-full max-w-4xl mx-auto flex flex-col items-center gap-5 my-auto px-2 sm:px-6 py-4 animate-in fade-in duration-200 cursor-pointer"
+            >
+              {/* Primary Drag & Drop Upload Zone */}
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget || !(e.target as HTMLElement).closest('button, label, input')) {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    soundEngine.playShutterClick();
+                    onUploadImage(e.dataTransfer.files[0]);
+                  }
+                }}
+                className="w-full flex flex-col items-center justify-center p-6 sm:p-8 text-center border-2 border-dashed rounded-2xl bg-neutral-950/80 backdrop-blur-xl transition-all shadow-2xl group cursor-pointer"
+                style={{
+                  borderColor: `${activeGradient.primaryColor}55`,
+                  boxShadow: `0 20px 60px -15px ${activeGradient.primaryColor}30`,
+                }}
+              >
+                <div
+                  className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 transition-transform group-hover:scale-105 shadow-lg"
+                  style={{
+                    backgroundImage: activeGradient.css,
+                    boxShadow: `0 8px 24px ${activeGradient.primaryColor}50`,
+                  }}
+                >
+                  <Upload className="w-7 h-7 text-white" />
+                </div>
+
+                <h3 className="text-base sm:text-xl font-bold text-white font-display mb-1.5">
+                  Upload Image or Document to Secure
+                </h3>
+                <p className="text-xs text-neutral-300 max-w-md mb-4 leading-relaxed">
+                  Click anywhere in this space to choose from system files, or drag & drop certificates and photographs.
+                </p>
+
+                {/* Separate direct buttons for Computer, Default Image, Certificate, and 4K Photo */}
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    style={{
+                      backgroundImage: activeGradient.css,
+                      boxShadow: `0 4px 16px ${activeGradient.primaryColor}55`,
+                    }}
+                    className="px-4 py-2.5 rounded-xl font-semibold text-xs text-white hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Select Image from Computer</span>
+                  </button>
+
+                  {onOpenDefaultImage && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        soundEngine.playLockClick();
+                        onOpenDefaultImage('image');
+                      }}
+                      className="px-4 py-2.5 rounded-xl font-semibold text-xs text-amber-200 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
+                    >
+                      <Images className="w-4 h-4 text-amber-400" />
+                      <span>Image Samples (100 Web)</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      soundEngine.playStampSound();
+                      if (onOpenDefaultImage) {
+                        onOpenDefaultImage('certificate');
+                      } else if (onLoadSampleCert) {
+                        onLoadSampleCert();
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-xl font-semibold text-xs text-amber-200 bg-white/10 hover:bg-white/20 border border-amber-400/25 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-1.5"
+                  >
+                    <Award className="w-4 h-4 text-amber-400" />
+                    <span>Certificate Samples (100)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      soundEngine.playStampSound();
+                      if (onOpenDefaultImage) {
+                        onOpenDefaultImage('photo');
+                      } else if (onLoadSamplePhoto) {
+                        onLoadSamplePhoto();
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-xl font-semibold text-xs text-cyan-200 bg-white/10 hover:bg-white/20 border border-cyan-400/25 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-md inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-4 h-4 text-cyan-400" />
+                    <span>4K Photo Samples (100)</span>
+                  </button>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleFileInput}
+                />
+
+                <div className="flex items-center gap-3 mt-4 text-[11px] text-neutral-400">
+                  <span>PNG, JPG, WEBP, AVIF, SVG up to 50MB</span>
+                  <span>•</span>
+                  <span>Background Web Worker Engine</span>
+                </div>
+              </div>
+
+              {/* Workflow Quick-Starters Grid (Utilizing empty space around upload box) */}
+              <div className="w-full">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2.5 flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-amber-400" />
+                  <span>Or explore with 1-click test assets & workflow hubs:</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {/* 0. Default Image Library */}
+                  {onOpenDefaultImage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playLockClick();
+                        onOpenDefaultImage('image');
+                      }}
+                      className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-amber-400/35 hover:border-amber-400/70 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="flex items-center gap-1.5 font-bold text-xs text-amber-200 group-hover:text-amber-100">
+                            <Images className="w-4 h-4 text-amber-400" />
+                            <span>Default Image</span>
+                          </div>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono font-medium">
+                            3 Tabs Library
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-neutral-400 leading-snug">
+                          Browse Image Samples (100), Certificate Samples (100), and 4K Photos (100) in 3 organized tabs.
+                        </p>
+                      </div>
+                      <span className="text-[10px] text-amber-400/90 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                        Explore Default Image Hub →
+                      </span>
+                    </button>
+                  )}
+
+                  {/* 1. Sample Official Certificate */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playStampSound();
+                      if (onOpenDefaultImage) {
+                        onOpenDefaultImage('certificate');
+                      } else if (onLoadSampleCert) {
+                        onLoadSampleCert();
+                      }
+                    }}
+                    className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-amber-400/25 hover:border-amber-400/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-amber-200 group-hover:text-amber-100">
+                          <Award className="w-4 h-4 text-amber-400" />
+                          <span>Certificate Samples</span>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 font-mono font-medium">
+                          100 Templates
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-400 leading-snug">
+                        University degree, cybersecurity accreditation, executive leadership, and luxury gold filigree.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-amber-400/80 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      View Certificate Samples →
+                    </span>
+                  </button>
+
+                  {/* 2. Sample 4K Photograph */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playStampSound();
+                      if (onOpenDefaultImage) {
+                        onOpenDefaultImage('photo');
+                      } else if (onLoadSamplePhoto) {
+                        onLoadSamplePhoto();
+                      }
+                    }}
+                    className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-cyan-400/25 hover:border-cyan-400/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-cyan-200 group-hover:text-cyan-100">
+                          <Camera className="w-4 h-4 text-cyan-400" />
+                          <span>4K Photo Samples</span>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-400/15 text-cyan-300 font-mono font-medium">
+                          100 UHD Photos
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-400 leading-snug">
+                        Urban skylines, Swiss Alps, cosmic nebulas, macro nature, and modern architecture.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-cyan-400/80 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      View 4K Photo Samples →
+                    </span>
+                  </button>
+
+                  {/* 3. 100 Institutional Templates */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playLockClick();
+                      if (onOpenDefaultImage) {
+                        onOpenDefaultImage('certificate');
+                      } else {
+                        onNavigateToMode?.('image');
+                      }
+                    }}
+                    className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-white/10 hover:border-white/30 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-white group-hover:text-neutral-100">
+                          <ShieldCheck className="w-4 h-4 text-rose-400" />
+                          <span>100 Templates</span>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-400/15 text-rose-300 font-mono font-medium">
+                          Catalog
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-400 leading-snug">
+                        Luxury gold filigree, Swiss modern, academic, executive and cyberpunk certificate shells.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-rose-400/80 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      Browse 100 Templates →
+                    </span>
+                  </button>
+
+                  {/* 4. Forensic Steganography Verifier */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playLockClick();
+                      onNavigateToMode?.('verify');
+                    }}
+                    className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-emerald-400/25 hover:border-emerald-400/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-emerald-200 group-hover:text-emerald-100">
+                          <FileSearch className="w-4 h-4 text-emerald-400" />
+                          <span>Forensic Verifier</span>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 font-mono font-medium">
+                          Auditor
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-400 leading-snug">
+                        Extract 5-sector MKSEC2 LSB bitstreams, test attack resistance, and view ELA heatmaps.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-emerald-400/80 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      Launch Forensic Verifier →
+                    </span>
+                  </button>
+
+                  {/* 5. Batch CSV & Scholarship Auditor */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playLockClick();
+                      onNavigateToMode?.('batch');
+                    }}
+                    className="text-left p-3 rounded-xl bg-neutral-900/60 hover:bg-neutral-800/80 border border-purple-400/25 hover:border-purple-400/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between backdrop-blur-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-purple-200 group-hover:text-purple-100">
+                          <FileSpreadsheet className="w-4 h-4 text-purple-400" />
+                          <span>CSV Batch Auditor</span>
+                        </div>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-400/15 text-purple-300 font-mono font-medium">
+                          Mass Engine
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-400 leading-snug">
+                        Generate hundreds of signed student certificates from CSV or mass-audit scholarship claims.
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-purple-400/80 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      Open Batch Workspace →
+                    </span>
+                  </button>
+
+                  {/* 6. Hardware Acceleration Status */}
+                  <div className="p-3 rounded-xl bg-[#150713]/60 border border-white/5 flex flex-col justify-between text-[11px] text-neutral-400">
+                    <div className="flex items-center gap-1.5 font-mono text-emerald-300 font-semibold mb-1">
+                      <Cpu className="w-4 h-4 text-emerald-400" />
+                      <span>Engine Acceleration</span>
+                    </div>
+                    <div className="space-y-0.5 font-mono text-[10px]">
+                      <div className="flex items-center justify-between text-neutral-300">
+                        <span>Web Worker Stego</span>
+                        <span className="text-emerald-400">Active</span>
+                      </div>
+                      <div className="flex items-center justify-between text-neutral-300">
+                        <span>Offscreen Matrix Cache</span>
+                        <span className="text-amber-400">60 FPS</span>
+                      </div>
+                      <div className="flex items-center justify-between text-neutral-300">
+                        <span>Adversarial AI Shield</span>
+                        <span className="text-cyan-400">Armed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
         ) : (
           <div
             className="relative transition-transform duration-75 ease-out rounded-xl border bg-[#160913]/90 overflow-hidden shadow-2xl"

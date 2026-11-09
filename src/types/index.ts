@@ -1,4 +1,4 @@
-export type MediaMode = 'image' | 'video' | 'verify' | 'batch' | 'code' | 'ai' | 'templates';
+export type MediaMode = 'image' | 'verify' | 'batch' | 'code' | 'ai' | 'templates';
 
 export type WatermarkType = 'text' | 'logo' | 'both';
 
@@ -89,14 +89,6 @@ export interface ForensicSecurityConfig {
   antiAiPoisonIntensity?: 'subtle' | 'balanced' | 'strong' | 'maximum';
   antiAiPoisonEpsilon?: number;
   showAdversarialNoisePreview?: boolean;
-}
-
-export interface VideoWatermarkConfig {
-  startTime: number;
-  endTime: number;
-  animate: 'static' | 'float-bounce' | 'fade-pulse';
-  speed: number;
-  opacity: number;
 }
 
 export interface WatermarkPreset {
