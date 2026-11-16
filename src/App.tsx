@@ -12,6 +12,8 @@ import {
   PositionConfig,
   ForensicSecurityConfig,
   MarkpackPreset,
+  ControlPanelTab,
+  BatchEngineTab,
 } from './types';
 import { FoilType } from './engine/foilShaderEngine';
 import { DEFAULT_PRESETS } from './engine/presets';
@@ -23,16 +25,13 @@ import {
 import { Navbar } from './components/Navbar';
 import { WatermarkCanvas } from './components/WatermarkCanvas';
 import { ControlPanel } from './components/ControlPanel';
-import { CertificateTemplatesTab } from './components/CertificateTemplatesTab';
 import { ForensicsVerifier } from './components/ForensicsVerifier';
-import { StreamlitCodeExporter } from './components/StreamlitCodeExporter';
 import { BatchProcessor } from './components/BatchProcessor';
 import { ExportModal } from './components/ExportModal';
 import { GuideModal } from './components/GuideModal';
 import { BrandLogoModal } from './components/BrandLogoModal';
 import { AtmospherePaletteModal } from './components/AtmospherePaletteModal';
 import { FeedbackModal } from './components/FeedbackModal';
-import { GeminiAiHub } from './components/GeminiAiHub';
 import { C2paInspectorModal } from './components/C2paInspectorModal';
 import { ShowcaseModal } from './components/ShowcaseModal';
 import { DefaultImageModal, DefaultUnifiedSampleItem } from './components/DefaultImageModal';
@@ -55,6 +54,8 @@ import {
 
 export default function App() {
   const [currentMode, setCurrentMode] = useState<MediaMode>('image');
+  const [activeControlTab, setActiveControlTab] = useState<ControlPanelTab>('text');
+  const [batchTab, setBatchTab] = useState<BatchEngineTab>('scholarship_audit');
   const [watermarkType, setWatermarkType] = useState<WatermarkType>('both');
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState<boolean>(false);
@@ -224,6 +225,32 @@ export default function App() {
     setIsDefaultImageModalOpen(true);
   };
 
+  const handleLoadAssetToStudio = (imageEl: HTMLImageElement, title: string, category?: string) => {
+    setBaseImage(imageEl);
+    setCurrentMode('image');
+    setWatermarkType('both');
+    setTextConfig((prev) => ({
+      ...prev,
+      text: `${title.toUpperCase()} • MARKSECURE PROTECTED`,
+      fontSize: 22,
+      opacity: 0.75,
+    }));
+    const slug = title
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 12)
+      .toUpperCase();
+    setForensics((prev) => ({
+      ...prev,
+      recipientName: title,
+      certificateId: `MKSEC-${slug || 'ASSET'}`,
+      issuingAuthority: category ? `MarkSecure • ${category}` : 'MarkSecure Authenticity Authority',
+      enableC2paCredentials: true,
+      showC2paBadge: true,
+    }));
+    soundEngine.playPassSound();
+  };
+
   const handleSelectDefaultImageForStudio = (imageEl: HTMLImageElement, sample: DefaultUnifiedSampleItem) => {
     setBaseImage(imageEl);
     setCurrentMode('image');
@@ -237,7 +264,7 @@ export default function App() {
     setForensics((prev) => ({
       ...prev,
       recipientName: sample.title,
-      certId: `MKSEC-${sample.id.toUpperCase()}`,
+      certificateId: `MKSEC-${sample.id.toUpperCase()}`,
       issuingAuthority: 'MarkSecure Authenticity Authority',
       enableC2paCredentials: true,
       showC2paBadge: true,
@@ -531,11 +558,22 @@ export default function App() {
       <Navbar
         currentMode={currentMode}
         onSelectMode={setCurrentMode}
+        onSelectControlTab={setActiveControlTab}
+        onNavigateToBatchTab={(tab) => {
+          setBatchTab(tab);
+          setCurrentMode('batch');
+        }}
+        onApplyPreset={(id) => {
+          pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+          handleApplyPreset(id);
+        }}
+        onLoadAssetToStudio={handleLoadAssetToStudio}
         onOpenExport={() => setIsExportOpen(true)}
         onSaveCheckpoint={handleSaveCheckpoint}
         onOpenGuide={() => setIsGuideOpen(true)}
         onOpenLogoModal={() => setIsLogoModalOpen(true)}
         onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
+        onOpenFeedback={() => setIsFeedbackOpen(true)}
         onOpenDefaultImage={handleOpenDefaultImage}
         activeGradient={activeGradient}
         customBrandLogo={customBrandLogo}
@@ -553,10 +591,9 @@ export default function App() {
       {showRestoreNotice && uiLayout === 'modern' && (
         <div className="bg-gradient-to-r from-[#20091b] via-[#2c0e25] to-[#1a0717] border-b border-amber-400/40 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-200 z-30 shrink-0 shadow-lg">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-bold text-amber-300">Layout Refreshed:</span>
             <span className="text-neutral-300 text-[11px] sm:text-xs">
-              Horizontal scrollbars removed, video retired, and quick starters moved to the canvas command hub.
+              Horizontal scrollbars removed and studio modules organized around the upload box.
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -595,42 +632,10 @@ export default function App() {
 
       {/* Main Workspace Frame */}
       <main className="flex-1 flex overflow-hidden relative z-10">
-        {/* Image Studio Canvas & Control Panel: kept mounted so studioCanvasRef is always populated */}
-        <div className={`flex-1 flex overflow-hidden ${currentMode === 'image' ? '' : 'hidden'}`}>
-          <WatermarkCanvas
-            baseImage={baseImage}
-            watermarkType={watermarkType}
-            textConfig={textConfig}
-            logoConfig={logoConfig}
-            positionConfig={positionConfig}
-            forensics={forensics}
-            customLogoImage={customLogoImage}
-            onUpdatePosition={(newPos) => {
-              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
-              setPositionConfig((p) => ({ ...p, ...newPos }));
-            }}
-            onUploadImage={handleUploadUserImage}
-            onClearImage={handleClearImage}
-            exportCanvasRef={studioCanvasRef}
-            activeGradient={activeGradient}
-            onOpenC2paInspector={handleOpenC2paInspector}
-            onOpenShowcase={() => setIsShowcaseOpen(true)}
-            onQuickExport={handleQuickExport}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            canUndo={historyPointer > 0}
-            canRedo={historyPointer < historyStack.length - 1}
-            onLoadSampleCert={handleLoadSampleCert}
-            onLoadSamplePhoto={handleLoadSamplePhoto}
-            onOpenDefaultImage={handleOpenDefaultImage}
-            uiLayout={uiLayout}
-            onNavigateToMode={(mode) => setCurrentMode(mode)}
-            activeFoil={activeFoil}
-            onChangeActiveFoil={setActiveFoil}
-            foilIntensity={foilIntensity}
-            onChangeFoilIntensity={setFoilIntensity}
-          />
+        {/* Image Studio 3-Column Workspace: Left Controls (Text, Logo, Presets) | Center Upload/Canvas | Right Controls (Layout, Forensics) */}
+        <div className={`flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden ${currentMode === 'image' ? '' : 'hidden'}`}>
           <ControlPanel
+            side="left"
             watermarkType={watermarkType}
             onChangeWatermarkType={(type) => {
               pushHistory({ watermarkType, textConfig, positionConfig, forensics });
@@ -669,28 +674,88 @@ export default function App() {
             onChangeActiveFoil={setActiveFoil}
             foilIntensity={foilIntensity}
             onChangeFoilIntensity={setFoilIntensity}
+            activeTab={activeControlTab}
+            onChangeActiveTab={setActiveControlTab}
+          />
+
+          <WatermarkCanvas
+            baseImage={baseImage}
+            watermarkType={watermarkType}
+            textConfig={textConfig}
+            logoConfig={logoConfig}
+            positionConfig={positionConfig}
+            forensics={forensics}
+            customLogoImage={customLogoImage}
+            onUpdatePosition={(newPos) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              setPositionConfig((p) => ({ ...p, ...newPos }));
+            }}
+            onUploadImage={handleUploadUserImage}
+            onClearImage={handleClearImage}
+            exportCanvasRef={studioCanvasRef}
+            activeGradient={activeGradient}
+            onOpenC2paInspector={handleOpenC2paInspector}
+            onOpenShowcase={() => setIsShowcaseOpen(true)}
+            onQuickExport={handleQuickExport}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            canUndo={historyPointer > 0}
+            canRedo={historyPointer < historyStack.length - 1}
+            onLoadSampleCert={handleLoadSampleCert}
+            onLoadSamplePhoto={handleLoadSamplePhoto}
+            onOpenDefaultImage={handleOpenDefaultImage}
+            uiLayout={uiLayout}
+            onNavigateToMode={(mode) => setCurrentMode(mode)}
+            activeFoil={activeFoil}
+            onChangeActiveFoil={setActiveFoil}
+            foilIntensity={foilIntensity}
+            onChangeFoilIntensity={setFoilIntensity}
+          />
+
+          <ControlPanel
+            side="right"
+            watermarkType={watermarkType}
+            onChangeWatermarkType={(type) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              setWatermarkType(type);
+            }}
+            textConfig={textConfig}
+            onChangeTextConfig={(cfg) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              setTextConfig((t) => ({ ...t, ...cfg }));
+            }}
+            logoConfig={logoConfig}
+            onChangeLogoConfig={(cfg) => setLogoConfig((l) => ({ ...l, ...cfg }))}
+            positionConfig={positionConfig}
+            onChangePositionConfig={(cfg) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              setPositionConfig((p) => ({ ...p, ...cfg }));
+            }}
+            forensics={forensics}
+            onChangeForensics={(cfg) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              setForensics((f) => ({ ...f, ...cfg }));
+            }}
+            onApplyPreset={(id) => {
+              pushHistory({ watermarkType, textConfig, positionConfig, forensics });
+              handleApplyPreset(id);
+            }}
+            onUploadLogo={handleUploadUserLogo}
+            activeGradient={activeGradient}
+            onOpenC2paInspector={handleOpenC2paInspector}
+            onAutoSnapAntiInpaint={handleAutoSnapAntiInpaint}
+            onSelectGradient={setActiveGradient}
+            onExportMarkpack={handleExportMarkpack}
+            onImportMarkpack={handleImportMarkpack}
+            onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
+            activeFoil={activeFoil}
+            onChangeActiveFoil={setActiveFoil}
+            foilIntensity={foilIntensity}
+            onChangeFoilIntensity={setFoilIntensity}
+            activeTab={activeControlTab}
+            onChangeActiveTab={setActiveControlTab}
           />
         </div>
-
-        {currentMode === 'templates' && (
-          <CertificateTemplatesTab
-            onSendToStudio={(dataUrl) => {
-              const img = new Image();
-              img.crossOrigin = 'anonymous';
-              img.onload = () => {
-                setBaseImage(img);
-                setCurrentMode('image');
-              };
-              img.src = dataUrl;
-            }}
-            onSendToVerifier={(dataUrl) => {
-              setVerifierInitialImage(dataUrl);
-              setCurrentMode('verify');
-            }}
-            activeGradient={activeGradient}
-            forensics={forensics}
-          />
-        )}
 
         {currentMode === 'verify' && (
           <ForensicsVerifier
@@ -716,11 +781,10 @@ export default function App() {
               setVerifierInitialImage(dataUrl);
               setCurrentMode('verify');
             }}
+            onSendToStudio={handleLoadAssetToStudio}
+            initialEngineTab={batchTab}
+            onEngineTabChange={setBatchTab}
           />
-        )}
-
-        {currentMode === 'ai' && (
-          <GeminiAiHub activeGradient={activeGradient} />
         )}
       </main>
 
@@ -739,6 +803,11 @@ export default function App() {
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
         onNavigateToMode={(mode) => setCurrentMode(mode)}
+        onOpenDefaultImage={handleOpenDefaultImage}
+        onNavigateToBatchTab={(tab) => {
+          setBatchTab(tab);
+          setCurrentMode('batch');
+        }}
       />
 
       {/* Brand & Tab Favicon Logo Upload Modal */}
@@ -760,7 +829,7 @@ export default function App() {
         onSelectAtmosphere={setAtmosphere}
       />
 
-      {/* Floating Feedback Trigger: Restored to previous safe floating position away from canvas controls and control panel */}
+      {/* Floating Feedback Trigger: Safe floating position away from canvas controls and control panel */}
       <button
         onClick={() => {
           soundEngine.playLockClick();
@@ -768,13 +837,12 @@ export default function App() {
         }}
         className={`fixed z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-200 hover:text-white bg-[#1a0815]/90 hover:bg-[#2b0e23] border border-rose-400/35 hover:border-rose-400/70 shadow-lg backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95 ${
           currentMode === 'image'
-            ? 'bottom-3 left-4 sm:left-6'
+            ? 'bottom-3 left-1/2 -translate-x-1/2'
             : 'bottom-3 right-4 sm:right-6'
         }`}
         title="Share Feedback & Report Issues"
         aria-label="Open Feedback modal"
       >
-        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
         <MessageSquareHeart className="w-3.5 h-3.5 text-rose-400" />
         <span>Feedback</span>
       </button>

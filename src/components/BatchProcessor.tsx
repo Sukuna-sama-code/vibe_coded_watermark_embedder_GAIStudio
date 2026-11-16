@@ -7,12 +7,12 @@ import {
   ForensicSecurityConfig,
   WatermarkType,
   VerificationResult,
+  BatchEngineTab,
 } from '../types';
 import { renderWatermarkOnCanvas } from '../engine/watermarkEngine';
 import { decodeSteganography } from '../engine/stegoEngine';
 import { WebGradient, WEB_GRADIENTS } from '../engine/webGradients';
 import {
-  ScholarshipApplicantDemo,
   SCHOLARSHIP_DEMO_APPLICANTS,
   generateApplicantCertificateDataUrl,
 } from '../engine/batchScholarshipDemo';
@@ -27,23 +27,19 @@ import {
   ShieldX,
   AlertTriangle,
   GraduationCap,
-  FileCheck2,
   FileText,
   Search,
   ExternalLink,
   Trash2,
   RefreshCw,
-  Sparkles,
   Award,
-  Maximize2,
   Eye,
-  SlidersHorizontal,
   X,
   Check,
-  Clock,
-  Filter,
   FileSpreadsheet,
   Zap,
+  Images,
+  Camera,
 } from 'lucide-react';
 import {
   generateDemo500StudentRecords,
@@ -53,6 +49,8 @@ import {
   BatchGenerationProgress,
 } from '../engine/batchCsvGenerator';
 import { SAMPLE_CERTIFICATE_URL, SAMPLE_PHOTOGRAPH_URL } from '../assets/sampleAssets';
+import { DEFAULT_IMAGE_SAMPLES, DEFAULT_4K_SAMPLES } from '../assets/defaultImageSamples';
+import { generateProceduralPhotograph } from '../engine/sampleGenerators';
 import { soundEngine } from '../engine/soundEngine';
 import { BatchCsvRecord } from '../types';
 
@@ -66,6 +64,9 @@ interface BatchProcessorProps {
   customLogoImage: HTMLImageElement | null;
   activeGradient?: WebGradient;
   onNavigateToVerifier?: (dataUrl: string) => void;
+  onSendToStudio?: (imageEl: HTMLImageElement, title: string, category?: string) => void;
+  initialEngineTab?: BatchEngineTab;
+  onEngineTabChange?: (tab: BatchEngineTab) => void;
 }
 
 export interface StudentBatchAuditItem {
@@ -90,12 +91,43 @@ export interface StudentBatchAuditItem {
   scholarshipRecommendation?: 'APPROVE' | 'FLAG_FOR_REVIEW' | 'REJECT_FRAUD' | 'MANUAL_VERIFICATION_REQUIRED';
 }
 
-interface WatermarkBatchItem {
-  id: string;
-  name: string;
-  recipient: string;
-  src: string;
-  status: 'pending' | 'processing' | 'done';
+async function loadBatchImageSafe(
+  src: string,
+  _fallbackLabel = 'MarkSecure Asset',
+  timeoutMs = 7000
+): Promise<HTMLImageElement> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    let settled = false;
+
+    const resolveFallback = () => {
+      if (settled) return;
+      settled = true;
+      const fb = new Image();
+      fb.onload = () => resolve(fb);
+      fb.onerror = () => resolve(fb);
+      fb.src = generateProceduralPhotograph();
+    };
+
+    const timer = setTimeout(resolveFallback, timeoutMs);
+
+    img.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve(img);
+      } else {
+        resolveFallback();
+      }
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolveFallback();
+    };
+    img.src = src;
+  });
 }
 
 export const BatchProcessor: React.FC<BatchProcessorProps> = ({
@@ -107,15 +139,48 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
   customLogoImage,
   activeGradient = WEB_GRADIENTS[4],
   onNavigateToVerifier,
+  onSendToStudio,
+  initialEngineTab = 'scholarship_audit',
+  onEngineTabChange,
 }) => {
-  // Top-level engine mode: Scholarship Auditor vs Bulk Watermarker vs Smart CSV 500 Generator
-  const [engineTab, setEngineTab] = useState<'scholarship_audit' | 'bulk_watermark' | 'csv_generation'>('scholarship_audit');
+  const [internalEngineTab, setInternalEngineTab] = useState<BatchEngineTab>(initialEngineTab);
+  useEffect(() => {
+    if (initialEngineTab) {
+      setInternalEngineTab(initialEngineTab);
+    }
+  }, [initialEngineTab]);
+
+  const engineTab = internalEngineTab;
+  const setEngineTab = (tab: BatchEngineTab) => {
+    setInternalEngineTab(tab);
+    onEngineTabChange?.(tab);
+  };
+
+  // --- IMAGE SAMPLES BATCH (100 WEB IMAGES) STATE ---
+  const [imgBatchCategory, setImgBatchCategory] = useState<string>('All');
+  const [imgBatchSearch, setImgBatchSearch] = useState<string>('');
+  const [selectedImgSampleIds, setSelectedImgSampleIds] = useState<string[]>(() =>
+    DEFAULT_IMAGE_SAMPLES.slice(0, 12).map((s) => s.id)
+  );
+  const [imgBatchWatermarkLabel, setImgBatchWatermarkLabel] = useState<string>('MARKSECURE PROTECTED • {name}');
+  const [isImgBatchExporting, setIsImgBatchExporting] = useState<boolean>(false);
+  const [imgBatchProgress, setImgBatchProgress] = useState<{ current: number; total: number; label: string } | null>(null);
+
+  // --- 4K IMAGES BATCH (100 UHD SAMPLES) STATE ---
+  const [uhdBatchCategory, setUhdBatchCategory] = useState<string>('All');
+  const [uhdBatchSearch, setUhdBatchSearch] = useState<string>('');
+  const [selectedUhdSampleIds, setSelectedUhdSampleIds] = useState<string[]>(() =>
+    DEFAULT_4K_SAMPLES.slice(0, 8).map((s) => s.id)
+  );
+  const [uhdResolutionMode, setUhdResolutionMode] = useState<'studio_hd' | 'native_4k'>('studio_hd');
+  const [isUhdBatchExporting, setIsUhdBatchExporting] = useState<boolean>(false);
+  const [uhdBatchProgress, setUhdBatchProgress] = useState<{ current: number; total: number; label: string } | null>(null);
 
   // --- SMART CSV 500 BATCH GENERATOR STATE ---
   const [csvRecords, setCsvRecords] = useState<BatchCsvRecord[]>(() => generateDemo500StudentRecords(500));
   const [csvProgress, setCsvProgress] = useState<BatchGenerationProgress | null>(null);
   const [isCsvGenerating, setIsCsvGenerating] = useState<boolean>(false);
-  const [csvTemplateChoice, setCsvTemplateChoice] = useState<'official_cert' | 'photograph' | 'custom'>('official_cert');
+  const [csvTemplateChoice, setCsvTemplateChoice] = useState<'official_cert' | 'photograph' | 'image_sample' | 'photo_4k' | 'custom'>('official_cert');
   const [csvCustomImageUrl, setCsvCustomImageUrl] = useState<string | null>(null);
   const [csvCustomImageObj, setCsvCustomImageObj] = useState<HTMLImageElement | null>(null);
   const [csvNotification, setCsvNotification] = useState<string | null>(null);
@@ -130,33 +195,6 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
   const [filterVerdict, setFilterVerdict] = useState<'all' | 'approved' | 'flagged' | 'unmarked'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedPreviewItem, setSelectedPreviewItem] = useState<StudentBatchAuditItem | null>(null);
-
-  // --- WATERMARK EMBEDDER STATE ---
-  const [watermarkItems, setWatermarkItems] = useState<WatermarkBatchItem[]>([
-    {
-      id: '1',
-      name: 'Certificate_Elena_Rostova.png',
-      recipient: 'Elena Rostova',
-      src: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?auto=format&fit=crop&q=80&w=1200',
-      status: 'pending',
-    },
-    {
-      id: '2',
-      name: 'Certificate_Marcus_Thorne.png',
-      recipient: 'Marcus Thorne',
-      src: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?auto=format&fit=crop&q=80&w=1200',
-      status: 'pending',
-    },
-    {
-      id: '3',
-      name: 'Certificate_Dr_Sarah_Lin.png',
-      recipient: 'Dr. Sarah Lin',
-      src: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?auto=format&fit=crop&q=80&w=1200',
-      status: 'pending',
-    },
-  ]);
-  const [isWatermarking, setIsWatermarking] = useState<boolean>(false);
-  const [watermarkProgress, setWatermarkProgress] = useState<number>(0);
 
 
   // Load initial demo scholarship batch on mount if auditItems is empty
@@ -445,83 +483,182 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
   const unmarkedCount = auditItems.filter((i) => i.verdict === 'not_found' || !i.verdict).length;
   const authenticityRate = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0;
 
-  // --- BULK WATERMARK HANDLER ---
-  const handleWatermarkUploadFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const newItems: WatermarkBatchItem[] = Array.from(e.target.files).map((file, idx) => ({
-        id: `upload-${Date.now()}-${idx}`,
-        name: file.name,
-        recipient: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-        src: URL.createObjectURL(file),
-        status: 'pending',
-      }));
-      setWatermarkItems((prev) => [...prev, ...newItems]);
+  // --- IMAGE SAMPLES BATCH EXPORT & NAVIGATION ---
+  const filteredImageBatchSamples = DEFAULT_IMAGE_SAMPLES.filter((item) => {
+    const matchCat = imgBatchCategory === 'All' || item.category === imgBatchCategory;
+    const q = imgBatchSearch.toLowerCase().trim();
+    const matchQ =
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  const handleToggleImageSampleId = (id: string) => {
+    soundEngine.playLockClick();
+    setSelectedImgSampleIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleExportImageSamplesBatchZip = async () => {
+    const items = DEFAULT_IMAGE_SAMPLES.filter((s) => selectedImgSampleIds.includes(s.id));
+    if (items.length === 0) return;
+
+    setIsImgBatchExporting(true);
+    setImgBatchProgress({ current: 0, total: items.length, label: 'Initializing ZIP Engine...' });
+    soundEngine.warmUp();
+
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('marksecure_image_samples_batch')!;
+      const manifest: string[] = ['ID,Title,Category,Resolution,Status'];
+
+      for (let i = 0; i < items.length; i++) {
+        const sample = items[i];
+        setImgBatchProgress({ current: i + 1, total: items.length, label: sample.title });
+        const img = await loadBatchImageSafe(sample.url, sample.title);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 1600;
+        canvas.height = img.naturalHeight || 1067;
+
+        await renderWatermarkOnCanvas({
+          canvas,
+          baseImage: img,
+          type: watermarkType,
+          textConfig: {
+            ...textConfig,
+            text: imgBatchWatermarkLabel.replace('{name}', sample.title),
+          },
+          logoConfig,
+          positionConfig,
+          forensics: {
+            ...forensics,
+            recipientName: sample.title,
+            certificateId: `IMG-${sample.id.toUpperCase()}`,
+          },
+          customLogoImage,
+        });
+
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.93)
+        );
+        const safeTitle = sample.title.replace(/[^a-zA-Z0-9_-]/g, '_');
+        if (blob) {
+          folder.file(`${sample.id}_${safeTitle}.jpg`, blob);
+          manifest.push(`"${sample.id}","${sample.title}","${sample.category}","${canvas.width}x${canvas.height}","WATERMARKED"`);
+        }
+
+        if (i % 3 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+
+      zip.file('image_samples_batch_manifest.csv', manifest.join('\n'));
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = `MarkSecure_Image_Samples_Batch_${items.length}_${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      soundEngine.playAuthenticTune2s();
+    } finally {
+      setIsImgBatchExporting(false);
+      setImgBatchProgress(null);
     }
   };
 
-  const handleProcessWatermarkZip = async () => {
-    setIsWatermarking(true);
-    setWatermarkProgress(0);
+  // --- 4K IMAGES BATCH EXPORT & NAVIGATION ---
+  const filtered4kBatchSamples = DEFAULT_4K_SAMPLES.filter((item) => {
+    const matchCat = uhdBatchCategory === 'All' || item.category === uhdBatchCategory;
+    const q = uhdBatchSearch.toLowerCase().trim();
+    const matchQ =
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
 
-    const zip = new JSZip();
-    const folder = zip.folder('marksecure_watermarked')!;
+  const handleToggle4kSampleId = (id: string) => {
+    soundEngine.playLockClick();
+    setSelectedUhdSampleIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
-    for (let i = 0; i < watermarkItems.length; i++) {
-      const item = watermarkItems[i];
-      setWatermarkItems((prev) =>
-        prev.map((it) => (it.id === item.id ? { ...it, status: 'processing' } : it))
-      );
+  const handleExport4kBatchZip = async () => {
+    const items = DEFAULT_4K_SAMPLES.filter((s) => selectedUhdSampleIds.includes(s.id));
+    if (items.length === 0) return;
 
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      await new Promise<void>((resolve) => {
-        img.onload = () => resolve();
-        img.onerror = () => resolve();
-        img.src = item.src;
-      });
+    setIsUhdBatchExporting(true);
+    setUhdBatchProgress({ current: 0, total: items.length, label: 'Preparing 4K Render Pipeline...' });
+    soundEngine.warmUp();
 
-      const offCanvas = document.createElement('canvas');
-      offCanvas.width = img.naturalWidth || 1200;
-      offCanvas.height = img.naturalHeight || 900;
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder('marksecure_4k_samples_batch')!;
+      const manifest: string[] = ['ID,Title,Category,Dimensions,SecurityLevel,Status'];
 
-      await renderWatermarkOnCanvas({
-        canvas: offCanvas,
-        baseImage: img,
-        type: watermarkType,
-        textConfig,
-        logoConfig,
-        positionConfig,
-        forensics: {
-          ...forensics,
-          recipientName: item.recipient,
-          certificateId: `MKSEC-${Date.now().toString().slice(-5)}-${i + 1}`,
-        },
-        customLogoImage,
-      });
+      for (let i = 0; i < items.length; i++) {
+        const sample = items[i];
+        setUhdBatchProgress({ current: i + 1, total: items.length, label: sample.title });
+        const sourceUrl =
+          uhdResolutionMode === 'native_4k'
+            ? sample.url
+            : sample.url.replace('w=3840', 'w=1920');
+        const img = await loadBatchImageSafe(sourceUrl, sample.title);
 
-      const blob = await new Promise<Blob | null>((resolve) => {
-        offCanvas.toBlob((b) => resolve(b), 'image/jpeg', 0.95);
-      });
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || (uhdResolutionMode === 'native_4k' ? 3840 : 1920);
+        canvas.height = img.naturalHeight || (uhdResolutionMode === 'native_4k' ? 2160 : 1080);
 
-      if (blob) {
-        folder.file(`watermarked_${item.name}`, blob);
+        await renderWatermarkOnCanvas({
+          canvas,
+          baseImage: img,
+          type: watermarkType,
+          textConfig: {
+            ...textConfig,
+            text: `${sample.title} • 4K MASTER PROTECTED`,
+          },
+          logoConfig,
+          positionConfig,
+          forensics: {
+            ...forensics,
+            recipientName: sample.title,
+            certificateId: `4K-${sample.id.toUpperCase()}`,
+          },
+          customLogoImage,
+        });
+
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.94)
+        );
+        const safeTitle = sample.title.replace(/[^a-zA-Z0-9_-]/g, '_');
+        if (blob) {
+          folder.file(`${sample.id}_${safeTitle}.jpg`, blob);
+          manifest.push(
+            `"${sample.id}","${sample.title}","${sample.category}","${canvas.width}x${canvas.height}","${forensics.securityLevel}","PROTECTED"`
+          );
+        }
+
+        if (i % 2 === 0) await new Promise((r) => setTimeout(r, 0));
       }
 
-      setWatermarkItems((prev) =>
-        prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
-      );
-      setWatermarkProgress(Math.round(((i + 1) / watermarkItems.length) * 100));
+      zip.file('batch_4k_manifest.csv', manifest.join('\n'));
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = `MarkSecure_4K_Batch_${items.length}_${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      soundEngine.playAuthenticTune2s();
+    } finally {
+      setIsUhdBatchExporting(false);
+      setUhdBatchProgress(null);
     }
-
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = `MarkSecure_Batch_Watermarks_${Date.now()}.zip`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-
-    setIsWatermarking(false);
   };
 
   // --- SMART CSV 500 BATCH GENERATOR HANDLERS ---
@@ -591,22 +728,24 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
     soundEngine.warmUp();
 
     try {
-      // Determine template image source
+      // Determine template image source safely
       let targetSrc = SAMPLE_CERTIFICATE_URL;
+      let label = 'Certificate Sample';
       if (csvTemplateChoice === 'photograph') {
         targetSrc = SAMPLE_PHOTOGRAPH_URL;
+        label = 'Portrait Sample';
+      } else if (csvTemplateChoice === 'image_sample') {
+        targetSrc = DEFAULT_IMAGE_SAMPLES[0].url;
+        label = DEFAULT_IMAGE_SAMPLES[0].title;
+      } else if (csvTemplateChoice === 'photo_4k') {
+        targetSrc = DEFAULT_4K_SAMPLES[0].url.replace('w=3840', 'w=1920');
+        label = DEFAULT_4K_SAMPLES[0].title;
       } else if (csvTemplateChoice === 'custom' && csvCustomImageUrl) {
         targetSrc = csvCustomImageUrl;
+        label = 'Custom Base';
       }
 
-      // Pre-load base image
-      const baseImg = new Image();
-      baseImg.crossOrigin = 'anonymous';
-      await new Promise<void>((resolve, reject) => {
-        baseImg.onload = () => resolve();
-        baseImg.onerror = () => resolve(); // fallback
-        baseImg.src = targetSrc;
-      });
+      const baseImg = await loadBatchImageSafe(targetSrc, label);
 
       const zipBlob = await generateWatermarkedZipFromCsv(csvRecords, baseImg, {
         watermarkType,
@@ -655,11 +794,11 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#11070e] overflow-hidden select-none">
-      {/* Top Engine Navigation Bar */}
-      <div className="h-13 border-b border-white/10 bg-[#160a15]/90 px-4 sm:px-6 flex items-center justify-between shrink-0 gap-3 overflow-x-auto">
-        {/* Triple Mode Switcher Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-[#10050d] rounded-xl border border-white/10 shrink-0">
+      {/* Top Engine Navigation Bar — wraps cleanly across desktop & tablet widths without horizontal scrollbars */}
+      <div className="border-b border-white/10 bg-[#160a15]/90 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between shrink-0 gap-2.5">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#10050d] rounded-xl border border-white/10">
           <button
+            type="button"
             onClick={() => setEngineTab('scholarship_audit')}
             style={
               engineTab === 'scholarship_audit'
@@ -669,20 +808,18 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
                   }
                 : {}
             }
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               engineTab === 'scholarship_audit'
                 ? 'text-white'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
             }`}
           >
-            <GraduationCap className="w-4 h-4 text-amber-300" />
-            <span>Scholarship Certificate Auditor</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/40 text-white font-mono">
-              Batch Verify
-            </span>
+            <GraduationCap className="w-3.5 h-3.5 text-amber-300" />
+            <span>Scholarship Auditor</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setEngineTab('csv_generation')}
             style={
               engineTab === 'csv_generation'
@@ -692,47 +829,62 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
                   }
                 : {}
             }
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               engineTab === 'csv_generation'
                 ? 'text-white'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
             }`}
           >
-            <Zap className="w-4 h-4 text-amber-400" />
-            <span>Smart CSV 500 Batch Generation</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 font-mono font-bold">
-              1-Click 500
-            </span>
+            <Zap className="w-3.5 h-3.5 text-amber-400" />
+            <span>Smart CSV 500</span>
           </button>
 
           <button
-            onClick={() => setEngineTab('bulk_watermark')}
+            type="button"
+            onClick={() => setEngineTab('image_samples_batch')}
             style={
-              engineTab === 'bulk_watermark'
+              engineTab === 'image_samples_batch'
                 ? {
                     backgroundImage: activeGradient.css,
                     boxShadow: `0 2px 10px ${activeGradient.primaryColor}55`,
                   }
                 : {}
             }
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              engineTab === 'bulk_watermark'
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              engineTab === 'image_samples_batch'
                 ? 'text-white'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
             }`}
           >
-            <Layers className="w-4 h-4 text-cyan-400" />
-            <span>Multi-Image Watermark</span>
+            <Images className="w-3.5 h-3.5 text-amber-300" />
+            <span>Image Samples Batch (100)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEngineTab('4k_samples_batch')}
+            style={
+              engineTab === '4k_samples_batch'
+                ? {
+                    backgroundImage: activeGradient.css,
+                    boxShadow: `0 2px 10px ${activeGradient.primaryColor}55`,
+                  }
+                : {}
+            }
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              engineTab === '4k_samples_batch'
+                ? 'text-white'
+                : 'text-neutral-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5 text-emerald-300" />
+            <span>4K Images Batch (100)</span>
           </button>
         </div>
 
-
-        {/* Global Stats or Action indicator */}
-        <div className="hidden sm:flex items-center gap-3 text-xs text-neutral-400">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-medium text-neutral-300">Concurrent LSB Stego Engine</span>
-          </div>
+        {/* Global Privacy Indicator */}
+        <div className="hidden xl:flex items-center gap-2 text-xs text-neutral-400">
+          <span className="font-medium text-neutral-300">Concurrent LSB Stego Engine</span>
           <span>•</span>
           <span>100% Client-Side Privacy</span>
         </div>
@@ -926,7 +1078,7 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
           {/* Filter & Search Bar */}
           <div className="px-4 sm:px-6 py-2.5 border-b border-white/10 bg-[#160a14]/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0 text-xs">
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 onClick={() => setFilterVerdict('all')}
                 className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
@@ -1315,127 +1467,6 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* MODE 2: BULK WATERMARK & EMBEDDING ENGINE                                */}
-      {/* ========================================================================= */}
-      {engineTab === 'bulk_watermark' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="border-b border-white/10 bg-[#160a14]/65 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
-            <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2 font-display">
-                <Layers className="w-4 h-4 text-cyan-400" />
-                <span>Bulk Watermark & Mass Embedding</span>
-              </h2>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Apply military-grade forensic steganography, text overlays, and QR stamps across hundreds of certificates simultaneously.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-200 bg-white/10 hover:bg-white/15 rounded-xl border border-white/15 cursor-pointer transition-colors">
-                <Upload className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Add More Images</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleWatermarkUploadFiles}
-                />
-              </label>
-
-              <button
-                onClick={handleProcessWatermarkZip}
-                disabled={isWatermarking || watermarkItems.length === 0}
-                style={{
-                  backgroundImage: activeGradient.css,
-                  boxShadow: `0 3px 12px ${activeGradient.primaryColor}55`,
-                }}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white rounded-xl transition-all shadow-md cursor-pointer hover:scale-105 active:scale-95 disabled:opacity-50"
-              >
-                {isWatermarking ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Processing ({watermarkProgress}%)</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Process & Download All ZIP</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Progress bar */}
-          {isWatermarking && (
-            <div className="w-full bg-[#180914] h-1.5 relative overflow-hidden shrink-0">
-              <div
-                className="h-full transition-all duration-200"
-                style={{
-                  width: `${watermarkProgress}%`,
-                  backgroundImage: activeGradient.css,
-                }}
-              />
-            </div>
-          )}
-
-          {/* Items Grid */}
-          <div className="flex-1 overflow-auto p-4 sm:p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {watermarkItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-[#180a16]/80 border border-white/10 rounded-2xl overflow-hidden flex flex-col group hover:border-white/30 transition-all shadow-lg"
-                >
-                  <div className="h-44 bg-black/60 relative overflow-hidden flex items-center justify-center">
-                    <img
-                      src={item.src}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute top-2 right-2">
-                      {item.status === 'done' && (
-                        <span className="p-1 rounded-full bg-emerald-500 text-white shadow">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </span>
-                      )}
-                      {item.status === 'processing' && (
-                        <span className="p-1 rounded-full bg-cyan-500 text-white shadow animate-spin">
-                          <Loader2 className="w-4 h-4" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="p-3 text-xs space-y-2">
-                    <div className="truncate font-semibold text-white">{item.name}</div>
-                    <div>
-                      <label className="text-[10px] text-neutral-400 block mb-0.5">
-                        Dynamic Recipient Name
-                      </label>
-                      <input
-                        type="text"
-                        value={item.recipient}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setWatermarkItems((prev) =>
-                            prev.map((it) => (it.id === item.id ? { ...it, recipient: val } : it))
-                          );
-                        }}
-                        className="w-full bg-[#10050d] border border-white/15 rounded-lg px-2.5 py-1 text-white font-mono text-[11px] focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
       {/* MODE 3: SMART CSV BATCH GENERATION (1-CLICK 500 CERTIFICATES)            */}
       {/* ========================================================================= */}
       {engineTab === 'csv_generation' && (
@@ -1514,7 +1545,9 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
                 className="bg-[#10050d] border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-amber-400"
               >
                 <option value="official_cert">Base: Official Diploma Sample</option>
-                <option value="photograph">Base: Portrait Photo</option>
+                <option value="photograph">Base: Portrait Photo Sample</option>
+                <option value="image_sample">Base: Image Sample (Alpine Ridge)</option>
+                <option value="photo_4k">Base: 4K Sample (Matterhorn UHD)</option>
                 <option value="custom">Base: Custom Uploaded Image</option>
               </select>
 
@@ -1695,6 +1728,422 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
                   Showing first 100 of {csvRecords.length} records. All {csvRecords.length} will be generated into the final ZIP.
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODE 4: IMAGE SAMPLES BATCH (100 CURATED WEB IMAGES)                      */}
+      {/* ========================================================================= */}
+      {engineTab === 'image_samples_batch' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="border-b border-white/10 bg-[#160a14]/75 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2 font-display">
+                <Images className="w-4 h-4 text-amber-400" />
+                <span>Image Samples Batch Engine (100 Curated Web Images)</span>
+              </h2>
+              <p className="text-xs text-neutral-300 mt-0.5">
+                Select curated Nature, Architecture, Art, Urban, or Tech images to batch-watermark &amp; embed LSB steganography into a ZIP archive.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={imgBatchWatermarkLabel}
+                onChange={(e) => setImgBatchWatermarkLabel(e.target.value)}
+                placeholder="Batch overlay text ({name})..."
+                className="px-3 py-1.5 rounded-xl bg-[#10050d] border border-white/15 text-xs text-white w-52 focus:outline-none focus:border-amber-400"
+                title="Watermark text stamped across every selected image ({name} auto-fills the image title)"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLockClick();
+                  setSelectedImgSampleIds(filteredImageBatchSamples.slice(0, 10).map((s) => s.id));
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-neutral-200 cursor-pointer whitespace-nowrap"
+              >
+                Select 10
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLockClick();
+                  setSelectedImgSampleIds(filteredImageBatchSamples.map((s) => s.id));
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-neutral-200 cursor-pointer whitespace-nowrap"
+              >
+                Select Filtered ({filteredImageBatchSamples.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedImgSampleIds([])}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 text-xs text-neutral-300 cursor-pointer whitespace-nowrap"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={handleExportImageSamplesBatchZip}
+                disabled={isImgBatchExporting || selectedImgSampleIds.length === 0}
+                style={{
+                  backgroundImage: activeGradient.css,
+                  boxShadow: `0 3px 12px ${activeGradient.primaryColor}55`,
+                }}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
+              >
+                {isImgBatchExporting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>
+                      Processing {imgBatchProgress?.current || 0}/{imgBatchProgress?.total || 0}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Process &amp; ZIP ({selectedImgSampleIds.length})</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {isImgBatchExporting && imgBatchProgress && (
+            <div className="px-6 py-2 bg-[#1e0b19] border-b border-amber-400/30 flex items-center justify-between text-xs text-amber-200 shrink-0">
+              <span className="truncate font-mono">
+                Watermarking [{imgBatchProgress.current}/{imgBatchProgress.total}]: {imgBatchProgress.label}
+              </span>
+              <span className="font-mono font-bold">
+                {Math.round((imgBatchProgress.current / imgBatchProgress.total) * 100)}%
+              </span>
+            </div>
+          )}
+
+          {/* Filter & Category Row */}
+          <div className="px-4 sm:px-6 py-2.5 border-b border-white/10 bg-[#130612]/70 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['All', 'Nature', 'Architecture', 'Art & Abstract', 'Urban & Street', 'Technology'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setImgBatchCategory(cat)}
+                  className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    imgBatchCategory === cat
+                      ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40 font-semibold'
+                      : 'bg-white/5 text-neutral-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={imgBatchSearch}
+                onChange={(e) => setImgBatchSearch(e.target.value)}
+                placeholder="Search 100 image samples..."
+                className="w-full pl-8 pr-3 py-1.5 bg-[#10050d] border border-white/15 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+          </div>
+
+          {/* Grid */}
+          <div className="flex-1 overflow-auto p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-10">
+              {filteredImageBatchSamples.map((sample) => {
+                const isSelected = selectedImgSampleIds.includes(sample.id);
+                return (
+                  <div
+                    key={sample.id}
+                    onClick={() => handleToggleImageSampleId(sample.id)}
+                    className={`rounded-2xl overflow-hidden border transition-all cursor-pointer flex flex-col group ${
+                      isSelected
+                        ? 'bg-[#210d1b]/90 border-amber-400/70 shadow-lg ring-1 ring-amber-400/40'
+                        : 'bg-[#170914]/80 border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="h-40 bg-black/70 relative overflow-hidden">
+                      <img
+                        src={sample.thumbUrl}
+                        alt={sample.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-neutral-200 border border-white/15">
+                        {sample.category}
+                      </div>
+                      <div
+                        className={`absolute top-2 right-2 w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${
+                          isSelected
+                            ? 'bg-amber-400 border-amber-300 text-neutral-950'
+                            : 'bg-black/60 border-white/25 text-transparent'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </div>
+                    </div>
+                    <div className="p-3 flex-1 flex flex-col justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-white truncate">{sample.title}</div>
+                        <div className="text-[11px] text-neutral-400 line-clamp-2 mt-0.5">
+                          {sample.description}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-2 border-t border-white/10">
+                        {onSendToStudio && (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              soundEngine.playLockClick();
+                              const img = await loadBatchImageSafe(sample.url, sample.title);
+                              onSendToStudio(img, sample.title, sample.category);
+                            }}
+                            className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Load Studio
+                          </button>
+                        )}
+                        {onNavigateToVerifier && (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              soundEngine.playLockClick();
+                              const img = await loadBatchImageSafe(sample.url, sample.title);
+                              const c = document.createElement('canvas');
+                              c.width = img.naturalWidth || 1600;
+                              c.height = img.naturalHeight || 1067;
+                              const ctx = c.getContext('2d');
+                              ctx?.drawImage(img, 0, 0);
+                              onNavigateToVerifier(c.toDataURL('image/png'));
+                            }}
+                            className="py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Verify
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODE 5: 4K IMAGES BATCH (100 UHD 4K PHOTOGRAPHS)                          */}
+      {/* ========================================================================= */}
+      {engineTab === '4k_samples_batch' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="border-b border-white/10 bg-[#160a14]/75 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2 font-display">
+                <Camera className="w-4 h-4 text-emerald-400" />
+                <span>4K Images Batch Engine (100 Ultra-HD Photographs)</span>
+              </h2>
+              <p className="text-xs text-neutral-300 mt-0.5">
+                Batch-apply visual watermarks, metallic folio metadata, and 5-sector anti-remover LSB protection across 4K landscape, macro, urban, and space photographs.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={uhdResolutionMode}
+                onChange={(e) => setUhdResolutionMode(e.target.value as 'studio_hd' | 'native_4k')}
+                className="bg-[#10050d] border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-emerald-400"
+              >
+                <option value="studio_hd">Output: Fast Studio 1920px</option>
+                <option value="native_4k">Output: Native 4K UHD 3840px</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLockClick();
+                  setSelectedUhdSampleIds(filtered4kBatchSamples.slice(0, 8).map((s) => s.id));
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-neutral-200 cursor-pointer whitespace-nowrap"
+              >
+                Select 8
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLockClick();
+                  setSelectedUhdSampleIds(filtered4kBatchSamples.map((s) => s.id));
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-neutral-200 cursor-pointer whitespace-nowrap"
+              >
+                Select Filtered ({filtered4kBatchSamples.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedUhdSampleIds([])}
+                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 text-xs text-neutral-300 cursor-pointer whitespace-nowrap"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={handleExport4kBatchZip}
+                disabled={isUhdBatchExporting || selectedUhdSampleIds.length === 0}
+                style={{
+                  backgroundImage: activeGradient.css,
+                  boxShadow: `0 3px 12px ${activeGradient.primaryColor}55`,
+                }}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
+              >
+                {isUhdBatchExporting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>
+                      Rendering {uhdBatchProgress?.current || 0}/{uhdBatchProgress?.total || 0}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Process 4K ZIP ({selectedUhdSampleIds.length})</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {isUhdBatchExporting && uhdBatchProgress && (
+            <div className="px-6 py-2 bg-[#1e0b19] border-b border-emerald-400/30 flex items-center justify-between text-xs text-emerald-200 shrink-0">
+              <span className="truncate font-mono">
+                4K Watermarking [{uhdBatchProgress.current}/{uhdBatchProgress.total}]: {uhdBatchProgress.label}
+              </span>
+              <span className="font-mono font-bold">
+                {Math.round((uhdBatchProgress.current / uhdBatchProgress.total) * 100)}%
+              </span>
+            </div>
+          )}
+
+          {/* Filter & Search Row */}
+          <div className="px-4 sm:px-6 py-2.5 border-b border-white/10 bg-[#130612]/70 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['All', 'Landscape 4K', 'Urban 4K', 'Macro 4K', 'Space 4K', 'Architecture 4K'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setUhdBatchCategory(cat)}
+                  className={`px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    uhdBatchCategory === cat
+                      ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 font-semibold'
+                      : 'bg-white/5 text-neutral-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={uhdBatchSearch}
+                onChange={(e) => setUhdBatchSearch(e.target.value)}
+                placeholder="Search 100 4K photographs..."
+                className="w-full pl-8 pr-3 py-1.5 bg-[#10050d] border border-white/15 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+          </div>
+
+          {/* 4K Grid */}
+          <div className="flex-1 overflow-auto p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-10">
+              {filtered4kBatchSamples.map((sample) => {
+                const isSelected = selectedUhdSampleIds.includes(sample.id);
+                return (
+                  <div
+                    key={sample.id}
+                    onClick={() => handleToggle4kSampleId(sample.id)}
+                    className={`rounded-2xl overflow-hidden border transition-all cursor-pointer flex flex-col group ${
+                      isSelected
+                        ? 'bg-[#10201b]/90 border-emerald-400/70 shadow-lg ring-1 ring-emerald-400/40'
+                        : 'bg-[#170914]/80 border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="h-40 bg-black/70 relative overflow-hidden">
+                      <img
+                        src={sample.thumbUrl}
+                        alt={sample.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-emerald-300 border border-emerald-400/30">
+                        {sample.resolution}
+                      </div>
+                      <div
+                        className={`absolute top-2 right-2 w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${
+                          isSelected
+                            ? 'bg-emerald-400 border-emerald-300 text-neutral-950'
+                            : 'bg-black/60 border-white/25 text-transparent'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </div>
+                    </div>
+                    <div className="p-3 flex-1 flex flex-col justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-white truncate">{sample.title}</div>
+                        <div className="text-[11px] text-neutral-400 line-clamp-2 mt-0.5">
+                          {sample.description}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-2 border-t border-white/10">
+                        {onSendToStudio && (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              soundEngine.playLockClick();
+                              const img = await loadBatchImageSafe(
+                                uhdResolutionMode === 'native_4k' ? sample.url : sample.url.replace('w=3840', 'w=1920'),
+                                sample.title
+                              );
+                              onSendToStudio(img, sample.title, sample.category);
+                            }}
+                            className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Load Studio
+                          </button>
+                        )}
+                        {onNavigateToVerifier && (
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              soundEngine.playLockClick();
+                              const img = await loadBatchImageSafe(sample.url.replace('w=3840', 'w=1920'), sample.title);
+                              const c = document.createElement('canvas');
+                              c.width = img.naturalWidth || 1920;
+                              c.height = img.naturalHeight || 1080;
+                              const ctx = c.getContext('2d');
+                              ctx?.drawImage(img, 0, 0);
+                              onNavigateToVerifier(c.toDataURL('image/png'));
+                            }}
+                            className="py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Verify
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

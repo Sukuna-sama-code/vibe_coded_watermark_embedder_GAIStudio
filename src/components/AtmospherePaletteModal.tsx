@@ -278,7 +278,7 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs">
             {categories.map((cat) => (
               <button
                 key={cat}

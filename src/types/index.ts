@@ -1,4 +1,12 @@
-export type MediaMode = 'image' | 'verify' | 'batch' | 'code' | 'ai' | 'templates';
+export type MediaMode = 'image' | 'verify' | 'batch';
+
+export type ControlPanelTab = 'text' | 'logo' | 'position' | 'forensics' | 'presets';
+
+export type BatchEngineTab =
+  | 'scholarship_audit'
+  | 'csv_generation'
+  | 'image_samples_batch'
+  | '4k_samples_batch';
 
 export type WatermarkType = 'text' | 'logo' | 'both';
 

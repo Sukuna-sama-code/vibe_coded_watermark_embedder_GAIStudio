@@ -449,7 +449,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
         </div>
 
         {/* Sub-Category Filter Badges */}
-        <div className="px-4 py-2 border-b border-white/10 bg-neutral-900/40 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+        <div className="px-4 py-2 border-b border-white/10 bg-neutral-900/40 flex flex-wrap items-center gap-1.5 shrink-0">
           <Filter className="w-3.5 h-3.5 text-neutral-400 shrink-0 mr-1" />
           {categoriesForTab.map((cat) => (
             <button
