@@ -1,6 +1,6 @@
 # MarkSecure Studio — Media Watermarking & Forensic Authenticity Suite
 
-MarkSecure Studio is a client-side image and certificate watermarking, steganographic authenticity, and forensic verification web application built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS**, and **Express**, accompanied by a standalone **Python / Streamlit** reference implementation in `python_backend/`.
+MarkSecure Studio("https://marksecurestudio.ai.studio/") is a client-side image and certificate watermarking, steganographic authenticity, and forensic verification web application built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS**, and **Express**, accompanied by a standalone **Python / Streamlit** reference implementation in `python_backend/`.
 
 ---
 
