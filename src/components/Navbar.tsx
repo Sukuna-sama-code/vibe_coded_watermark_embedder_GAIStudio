@@ -116,18 +116,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
   const [copiedDevUrl, setCopiedDevUrl] = useState<boolean>(false);
 
+  const PUBLIC_SHARE_URL = 'https://marksecurestudio.ai.studio/';
+
   const getPublicShareUrl = (): string => {
     if (typeof window === 'undefined') {
-      return 'https://ais-pre-nuyrsyxjtk4cx3motpjla3-940712205512.asia-southeast1.run.app/';
+      return PUBLIC_SHARE_URL;
     }
     const origin = window.location.origin;
-    if (origin.includes('ais-dev-')) {
-      return origin.replace('ais-dev-', 'ais-pre-') + '/';
-    }
-    if (origin.includes('ais-pre-')) {
+    if (origin.endsWith('.ai.studio')) {
       return origin + '/';
     }
-    return 'https://ais-pre-nuyrsyxjtk4cx3motpjla3-940712205512.asia-southeast1.run.app/';
+    return PUBLIC_SHARE_URL;
   };
 
   const getLiveDevUrl = (): string => {
@@ -1097,16 +1096,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-1.5">
                 <div className="font-bold text-amber-300 flex items-center gap-1.5">
                   <Sliders className="w-3.5 h-3.5" />
-                  <span>Live Dev vs. Published Shared URL</span>
+                  <span>Public Share Link vs. Live Dev URL</span>
                 </div>
                 <p className="text-[11px] text-neutral-200 leading-relaxed">
-                  Recent code edits run immediately on the <code className="text-cyan-300 font-mono">ais-dev-...</code> Live Dev URL. To push those updates to the public <code className="text-emerald-300 font-mono">ais-pre-...</code> link, click <strong>Share / Deploy App</strong> in the Google AI Studio header.
+                  Share <code className="text-emerald-300 font-mono">https://marksecurestudio.ai.studio/</code> with users to access the published studio. Recent workspace edits run immediately on the <code className="text-cyan-300 font-mono">ais-dev-...</code> Live Dev URL until you publish updates.
                 </p>
               </div>
 
               <div>
                 <label className="block text-neutral-300 font-semibold mb-1.5">
-                  Published Public URL (<code className="text-emerald-400">ais-pre</code>):
+                  Public Share URL (<code className="text-emerald-400">marksecurestudio.ai.studio</code>):
                 </label>
                 <div className="flex items-center gap-2">
                   <input
