@@ -1,6 +1,5 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 MarkSecure Studio. All rights reserved.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -45,14 +44,17 @@ import { analyzeImageSaliency } from './engine/contentAwarePlacement';
 import { C2paManifestData } from './types';
 import { WebGradient, getSavedWebGradient, WEB_GRADIENTS } from './engine/webGradients';
 import { soundEngine } from './engine/soundEngine';
-import { MessageSquareHeart } from 'lucide-react';
+import { MessageSquareHeart, Loader2 } from 'lucide-react';
 import {
   initBrandFavicon,
   saveCustomBrandLogo,
   resetBrandLogo,
 } from './engine/faviconUtils';
+import { useAuth } from './contexts/AuthContext';
+import { AuthScreen } from './components/AuthScreen';
 
 export default function App() {
+  const { user, profile, authReady, signOutUser, updateUserPreferences } = useAuth();
   const [currentMode, setCurrentMode] = useState<MediaMode>('image');
   const [activeControlTab, setActiveControlTab] = useState<ControlPanelTab>('text');
   const [batchTab, setBatchTab] = useState<BatchEngineTab>('scholarship_audit');
@@ -150,6 +152,50 @@ export default function App() {
       setCustomBrandLogo(savedBrandLogo);
     }
   }, []);
+
+  // Sync user's saved theme & organization from Firestore profile once signed in
+  const syncedProfileUidRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!profile) {
+      syncedProfileUidRef.current = null;
+      return;
+    }
+    if (syncedProfileUidRef.current === profile.uid) return;
+    syncedProfileUidRef.current = profile.uid;
+
+    if (profile.preferredGradientId) {
+      const saved = WEB_GRADIENTS.find((g) => g.id === profile.preferredGradientId);
+      if (saved) setActiveGradient(saved);
+    }
+    if (profile.organization) {
+      setForensics((prev) => ({
+        ...prev,
+        issuingAuthority: profile.organization || prev.issuingAuthority,
+        c2paSignerName: profile.organization || prev.c2paSignerName,
+      }));
+    }
+  }, [profile]);
+
+  const handleSelectGradient = (gradient: WebGradient) => {
+    setActiveGradient(gradient);
+    if (user) {
+      updateUserPreferences({ preferredGradientId: gradient.id }).catch(() => {
+        // Structured error logged in AuthContext
+      });
+    }
+  };
+
+  const handleUpdateOrganization = async (orgName: string) => {
+    const trimmed = orgName.trim().slice(0, 120);
+    if (trimmed) {
+      setForensics((prev) => ({
+        ...prev,
+        issuingAuthority: trimmed,
+        c2paSignerName: trimmed,
+      }));
+    }
+    await updateUserPreferences({ organization: trimmed });
+  };
 
   const handleSaveBrandLogo = (dataUrl: string, applyToWatermark: boolean) => {
     saveCustomBrandLogo(dataUrl);
@@ -495,6 +541,44 @@ export default function App() {
     }));
   };
 
+  // Auth boot loading screen (matched to active studio background)
+  if (!authReady) {
+    return (
+      <div
+        className="flex flex-col items-center justify-center h-screen w-screen bg-[#11070e] text-neutral-100 font-sans relative overflow-hidden"
+        style={{ backgroundImage: activeGradient.css }}
+      >
+        <div className="absolute inset-0 bg-black/75 backdrop-blur-2xl" />
+        <div className="relative z-10 flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl overflow-hidden border border-white/20 shadow-xl">
+            <img
+              src={customBrandLogo || '/favicon.png?v=logo2'}
+              alt="MarkSecure Studio"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="flex items-center gap-2 text-sm font-medium text-neutral-200">
+            <Loader2 className="w-4 h-4 animate-spin" style={{ color: activeGradient.secondaryColor }} />
+            <span>Initializing MarkSecure Studio...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Gate application behind stylish Google (Gmail) & GitHub Register / Sign-In screen
+  if (!user) {
+    return (
+      <AuthScreen
+        activeGradient={activeGradient}
+        onSelectGradient={handleSelectGradient}
+        atmosphere={atmosphere}
+        customBrandLogo={customBrandLogo}
+      />
+    );
+  }
+
   return (
     <div
       className="flex flex-col h-screen w-screen bg-[#11070e] text-neutral-100 font-sans overflow-hidden relative selection:bg-[#cf556c] selection:text-white"
@@ -585,6 +669,9 @@ export default function App() {
         onOpenC2paInspector={handleOpenC2paInspector}
         uiLayout={uiLayout}
         onToggleLayout={handleToggleLayout}
+        userProfile={profile}
+        onSignOut={signOutUser}
+        onUpdateOrganization={handleUpdateOrganization}
       />
 
       {/* Reversible Layout Restore Banner (Auto-removed once reverted or dismissed) */}
@@ -666,7 +753,7 @@ export default function App() {
             activeGradient={activeGradient}
             onOpenC2paInspector={handleOpenC2paInspector}
             onAutoSnapAntiInpaint={handleAutoSnapAntiInpaint}
-            onSelectGradient={setActiveGradient}
+            onSelectGradient={handleSelectGradient}
             onExportMarkpack={handleExportMarkpack}
             onImportMarkpack={handleImportMarkpack}
             onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
@@ -744,7 +831,7 @@ export default function App() {
             activeGradient={activeGradient}
             onOpenC2paInspector={handleOpenC2paInspector}
             onAutoSnapAntiInpaint={handleAutoSnapAntiInpaint}
-            onSelectGradient={setActiveGradient}
+            onSelectGradient={handleSelectGradient}
             onExportMarkpack={handleExportMarkpack}
             onImportMarkpack={handleImportMarkpack}
             onOpenPaletteModal={() => setIsPaletteModalOpen(true)}
@@ -824,7 +911,7 @@ export default function App() {
         isOpen={isPaletteModalOpen}
         onClose={() => setIsPaletteModalOpen(false)}
         activeGradient={activeGradient}
-        onSelectGradient={setActiveGradient}
+        onSelectGradient={handleSelectGradient}
         atmosphere={atmosphere}
         onSelectAtmosphere={setAtmosphere}
       />

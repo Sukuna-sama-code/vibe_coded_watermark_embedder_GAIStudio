@@ -37,7 +37,10 @@ import {
   Laptop,
   MessageSquareHeart,
   CornerDownLeft,
+  LogOut,
+  Building2,
 } from 'lucide-react';
+import type { UserProfileData } from '../contexts/AuthContext';
 
 interface NavbarProps {
   currentMode: MediaMode;
@@ -63,6 +66,9 @@ interface NavbarProps {
   onOpenC2paInspector?: () => void;
   uiLayout?: 'modern' | 'classic';
   onToggleLayout?: () => void;
+  userProfile?: UserProfileData | null;
+  onSignOut?: () => Promise<void> | void;
+  onUpdateOrganization?: (orgName: string) => Promise<void> | void;
 }
 
 type SearchCategory =
@@ -106,15 +112,33 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenC2paInspector,
   uiLayout = 'modern',
   onToggleLayout,
+  userProfile,
+  onSignOut,
+  onUpdateOrganization,
 }) => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(soundEngine.getSoundEnabled());
   const [isFinderOpen, setIsFinderOpen] = useState<boolean>(false);
   const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
+  const [isAccountOpen, setIsAccountOpen] = useState<boolean>(false);
+  const [orgInput, setOrgInput] = useState<string>('');
+  const [orgSaved, setOrgSaved] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchCategory, setSearchCategory] = useState<SearchCategory>('All');
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
   const [copiedDevUrl, setCopiedDevUrl] = useState<boolean>(false);
+
+  useEffect(() => {
+    setOrgInput(userProfile?.organization || '');
+  }, [userProfile?.organization]);
+
+  const handleSaveOrg = async () => {
+    if (!onUpdateOrganization) return;
+    await onUpdateOrganization(orgInput);
+    soundEngine.playPassSound();
+    setOrgSaved(true);
+    setTimeout(() => setOrgSaved(false), 2000);
+  };
 
   const PUBLIC_SHARE_URL = 'https://marksecurestudio.ai.studio/';
 
@@ -917,6 +941,130 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <HelpCircle className="w-4 h-4" style={{ color: activeGradient.secondaryColor }} />
           </button>
+
+          {/* Authenticated Account Menu */}
+          {userProfile && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playLockClick();
+                  setIsAccountOpen((prev) => !prev);
+                }}
+                className="flex items-center gap-1.5 p-1 pr-2 rounded-full bg-white/5 hover:bg-white/12 border border-white/15 hover:border-white/30 transition-all cursor-pointer"
+                title={`${userProfile.displayName} (${userProfile.email})`}
+                aria-label="Open account menu"
+              >
+                {userProfile.photoURL ? (
+                  <img
+                    src={userProfile.photoURL}
+                    alt={userProfile.displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full object-cover border border-white/25"
+                  />
+                ) : (
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-white"
+                    style={{ backgroundImage: activeGradient.css }}
+                  >
+                    {(userProfile.displayName || 'M').charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="hidden 2xl:inline text-xs font-medium text-neutral-200 max-w-[96px] truncate">
+                  {userProfile.displayName.split(' ')[0]}
+                </span>
+              </button>
+
+              {isAccountOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsAccountOpen(false)}
+                  />
+                  <div
+                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-neutral-950/95 border shadow-2xl backdrop-blur-2xl overflow-hidden z-50"
+                    style={{ borderColor: `${activeGradient.primaryColor}45` }}
+                  >
+                    <div className="h-[3px] w-full" style={{ backgroundImage: activeGradient.css }} />
+                    <div className="p-4 space-y-3.5">
+                      <div className="flex items-center gap-3">
+                        {userProfile.photoURL ? (
+                          <img
+                            src={userProfile.photoURL}
+                            alt={userProfile.displayName}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0"
+                          />
+                        ) : (
+                          <div
+                            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
+                            style={{ backgroundImage: activeGradient.css }}
+                          >
+                            {(userProfile.displayName || 'M').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-white truncate">
+                            {userProfile.displayName}
+                          </div>
+                          <div className="text-[11px] text-neutral-400 truncate">
+                            {userProfile.email}
+                          </div>
+                          <div className="text-[10px] text-neutral-500 mt-0.5">
+                            Signed in with{' '}
+                            {userProfile.provider === 'github.com' ? 'GitHub' : 'Google (Gmail)'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {onUpdateOrganization && (
+                        <div className="pt-2.5 border-t border-white/10 space-y-1.5">
+                          <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
+                            <Building2 className="w-3 h-3 text-neutral-400" />
+                            <span>Issuing Organization</span>
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              maxLength={120}
+                              value={orgInput}
+                              onChange={(e) => setOrgInput(e.target.value)}
+                              placeholder="Your studio or brand name"
+                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/35"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleSaveOrg}
+                              className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer shrink-0"
+                            >
+                              {orgSaved ? 'Saved' : 'Save'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {onSignOut && (
+                        <div className="pt-2.5 border-t border-white/10">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setIsAccountOpen(false);
+                              soundEngine.playLockClick();
+                              await onSignOut();
+                            }}
+                            className="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" />
+                            <span>Sign Out</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </header>
 

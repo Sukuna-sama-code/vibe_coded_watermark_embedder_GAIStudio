@@ -1,0 +1,11 @@
+Copyright (c) 2026 MarkSecure Studio. All rights reserved.
+
+This software and associated documentation files (the "Software") are proprietary
+and confidential. Unauthorized copying, distribution, modification, public display,
+or commercial redistribution of this Software, via any medium, is strictly prohibited
+without prior written permission from the copyright holder.
+
+Third-Party Open-Source Notices:
+This application incorporates open-source libraries (including React, Vite, Tailwind CSS,
+Express, Firebase JS SDK, JSZip, Lucide Icons, and QRCode) which remain licensed under
+their respective MIT and Apache-2.0 licenses.
