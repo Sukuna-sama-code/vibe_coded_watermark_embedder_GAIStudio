@@ -1,11 +1,32 @@
-Copyright (c) 2026 MarkSecure Studio. All rights reserved.
+Copyright (c) 2026 Vikram Swaroop Reddy — MarkSecure Studio. All rights reserved.
 
-This software and associated documentation files (the "Software") are proprietary
-and confidential. Unauthorized copying, distribution, modification, public display,
-or commercial redistribution of this Software, via any medium, is strictly prohibited
-without prior written permission from the copyright holder.
+PROPRIETARY SOFTWARE LICENSE
 
-Third-Party Open-Source Notices:
-This application incorporates open-source libraries (including React, Vite, Tailwind CSS,
-Express, Firebase JS SDK, JSZip, Lucide Icons, and QRCode) which remain licensed under
-their respective MIT and Apache-2.0 licenses.
+This software, including its source code, UI/UX design, watermarking engines,
+steganographic verification pipelines, procedural certificate templates, branding,
+and documentation (collectively, the "Software"), is the proprietary intellectual
+property of the copyright holder.
+
+1. Ownership:
+   All title, copyright, and intellectual property rights in and to the Software
+   remain exclusively with the copyright holder.
+
+2. Restrictions:
+   Unauthorized copying, redistribution, resale, sublicensing, public re-hosting,
+   or removal of copyright notices is strictly prohibited without prior written
+   permission from the copyright holder.
+
+3. Third-Party Open-Source Notices:
+   This Software incorporates open-source libraries licensed under MIT and
+   Apache-2.0 licenses, including:
+   - React & React DOM (MIT License)
+   - Vite & @vitejs/plugin-react (MIT License)
+   - Tailwind CSS (MIT License)
+   - Express (MIT License)
+   - Firebase JS SDK (Apache-2.0 License)
+   - JSZip (MIT / GPLv3 dual-licensed; used under MIT)
+   - Lucide Icons (ISC License)
+   - QRCode (MIT License)
+   - Motion (MIT License)
+
+   All third-party libraries remain the property of their respective authors.

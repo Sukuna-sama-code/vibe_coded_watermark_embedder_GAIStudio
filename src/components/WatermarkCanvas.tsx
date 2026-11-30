@@ -71,7 +71,7 @@ interface WatermarkCanvasProps {
   onChangeFoilIntensity?: (intensity: number) => void;
 }
 
-export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
+export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
   baseImage,
   watermarkType,
   textConfig,
@@ -114,6 +114,9 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
   const loupeColorSwatchRef = useRef<HTMLSpanElement | null>(null);
   const loupeColorTextRef = useRef<HTMLSpanElement | null>(null);
   const mouseRafRef = useRef<number | null>(null);
+  const renderVersionRef = useRef<number>(0);
+  const visualRafRef = useRef<number | null>(null);
+  const forensicTimerRef = useRef<number | null>(null);
 
   // Latest loupe sampled pixel data stored in ref for zero-lag instant copying
   const lastLoupeDataRef = useRef<{ x: number; y: number; hex: string; rgb: string }>({
@@ -334,75 +337,139 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     };
   }, [onUndo, onRedo, onQuickExport, onUpdatePosition]);
 
-  // Redraw canvas whenever any state or image changes
-  const redraw = useCallback(async () => {
-    const canvas = canvasRef.current;
-    if (!canvas || !baseImage) return;
-
-    // Use intrinsic image dimensions for crisp 1:1 render
-    if (canvas.width !== baseImage.naturalWidth || canvas.height !== baseImage.naturalHeight) {
-      canvas.width = baseImage.naturalWidth || 1200;
-      canvas.height = baseImage.naturalHeight || 900;
+  // Sync hidden raw base image canvas only when baseImage actually changes (not on every slider tick)
+  useEffect(() => {
+    const rawCanvas = rawBaseCanvasRef.current;
+    if (!rawCanvas || !baseImage) return;
+    const w = baseImage.naturalWidth || 1200;
+    const h = baseImage.naturalHeight || 900;
+    if (rawCanvas.width !== w || rawCanvas.height !== h) {
+      rawCanvas.width = w;
+      rawCanvas.height = h;
     }
+    const rawCtx = rawCanvas.getContext('2d');
+    if (rawCtx) {
+      rawCtx.clearRect(0, 0, w, h);
+      rawCtx.drawImage(baseImage, 0, 0, w, h);
+    }
+  }, [baseImage]);
 
-    await renderWatermarkOnCanvas({
-      canvas,
+  // Two-phase high-FPS redraw:
+  // Phase 1 (immediate rAF): pure GPU visual pass (<2ms) for smooth 60–120 FPS sliders, typing, and dragging.
+  // Phase 2 (debounced 280ms after interaction settles): off-thread Web Worker Anti-AI Poison + 5-sector MKSEC2 stego.
+  const executeRenderPass = useCallback(
+    async (version: number, fastPass: boolean) => {
+      const canvas = canvasRef.current;
+      if (!canvas || !baseImage) return;
+
+      const targetW = baseImage.naturalWidth || 1200;
+      const targetH = baseImage.naturalHeight || 900;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      await renderWatermarkOnCanvas({
+        canvas,
+        baseImage,
+        type: watermarkType,
+        textConfig,
+        logoConfig,
+        positionConfig,
+        forensics,
+        customLogoImage,
+        interactiveFastPass: fastPass,
+      });
+
+      // Discard stale async completion if a newer render superseded this one
+      if (renderVersionRef.current !== version) return;
+
+      // Only cache the pristine watermark bitmap when metallic foil shader is active
+      if (activeFoil !== 'none') {
+        if (!cachedWatermarkCanvasRef.current) {
+          cachedWatermarkCanvasRef.current = document.createElement('canvas');
+        }
+        const cached = cachedWatermarkCanvasRef.current;
+        if (cached.width !== canvas.width || cached.height !== canvas.height) {
+          cached.width = canvas.width;
+          cached.height = canvas.height;
+        }
+        const cachedCtx = cached.getContext('2d');
+        if (cachedCtx) {
+          cachedCtx.clearRect(0, 0, cached.width, cached.height);
+          cachedCtx.drawImage(canvas, 0, 0);
+        }
+        renderFoilSheenOverlay(canvas, activeFoil, { x: 0.5, y: 0.5 }, foilIntensity);
+      }
+    },
+    [
       baseImage,
-      type: watermarkType,
+      watermarkType,
       textConfig,
       logoConfig,
       positionConfig,
       forensics,
       customLogoImage,
-      interactiveFastPass: isDragging,
-    });
-
-    // Cache the pristine rendered watermark canvas for zero-lag foil sheen & loupe sampling
-    if (!cachedWatermarkCanvasRef.current) {
-      cachedWatermarkCanvasRef.current = document.createElement('canvas');
-    }
-    const cached = cachedWatermarkCanvasRef.current;
-    cached.width = canvas.width;
-    cached.height = canvas.height;
-    const cachedCtx = cached.getContext('2d');
-    if (cachedCtx) {
-      cachedCtx.clearRect(0, 0, cached.width, cached.height);
-      cachedCtx.drawImage(canvas, 0, 0);
-    }
-
-    // Also sync the raw base image canvas for the Before/After split inspection slider
-    const rawCanvas = rawBaseCanvasRef.current;
-    if (rawCanvas) {
-      rawCanvas.width = canvas.width;
-      rawCanvas.height = canvas.height;
-      const rawCtx = rawCanvas.getContext('2d');
-      if (rawCtx) {
-        rawCtx.clearRect(0, 0, rawCanvas.width, rawCanvas.height);
-        rawCtx.drawImage(baseImage, 0, 0);
-      }
-    }
-
-    // If active foil is chosen, render resting sheen at center
-    if (activeFoil !== 'none') {
-      renderFoilSheenOverlay(canvas, activeFoil, { x: 0.5, y: 0.5 }, foilIntensity);
-    }
-  }, [
-    baseImage,
-    watermarkType,
-    textConfig,
-    logoConfig,
-    positionConfig,
-    forensics,
-    customLogoImage,
-    canvasRef,
-    isDragging,
-    activeFoil,
-    foilIntensity,
-  ]);
+      canvasRef,
+      activeFoil,
+      foilIntensity,
+    ]
+  );
 
   useEffect(() => {
-    redraw();
-  }, [redraw]);
+    if (!baseImage) return;
+
+    const version = ++renderVersionRef.current;
+
+    if (visualRafRef.current !== null) {
+      cancelAnimationFrame(visualRafRef.current);
+      visualRafRef.current = null;
+    }
+    if (forensicTimerRef.current !== null) {
+      window.clearTimeout(forensicTimerRef.current);
+      forensicTimerRef.current = null;
+    }
+
+    // Phase 1: Immediate 60 FPS visual preview pass on next animation frame
+    visualRafRef.current = requestAnimationFrame(() => {
+      visualRafRef.current = null;
+      void executeRenderPass(version, true);
+    });
+
+    // Phase 2: Debounced forensic embedding pass once user pauses dragging/sliding
+    const needsForensicPixels =
+      !isDragging &&
+      Boolean(forensics?.enableAntiAiPoisoning || forensics?.embedSteganography);
+
+    if (needsForensicPixels) {
+      forensicTimerRef.current = window.setTimeout(() => {
+        forensicTimerRef.current = null;
+        if (renderVersionRef.current === version) {
+          void executeRenderPass(version, false);
+        }
+      }, 280);
+    }
+
+    return () => {
+      if (visualRafRef.current !== null) {
+        cancelAnimationFrame(visualRafRef.current);
+        visualRafRef.current = null;
+      }
+      if (forensicTimerRef.current !== null) {
+        window.clearTimeout(forensicTimerRef.current);
+        forensicTimerRef.current = null;
+      }
+    };
+  }, [baseImage, executeRenderPass, isDragging, forensics?.enableAntiAiPoisoning, forensics?.embedSteganography]);
+
+  // Clean up mouse rAF on unmount
+  useEffect(() => {
+    return () => {
+      if (mouseRafRef.current !== null) {
+        cancelAnimationFrame(mouseRafRef.current);
+      }
+    };
+  }, []);
 
   // Drag interaction to position watermark interactively on canvas
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -417,8 +484,10 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     setInitialOffsets({ x: positionConfig.offsetX, y: positionConfig.offsetY });
   };
 
-  // High-performance, zero-lag mousemove processor running on hardware requestAnimationFrame
+  // High-performance, zero-lag mousemove processor — zero overhead when idle
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isDragging && activeFoil === 'none' && activeTool !== 'loupe') return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -584,7 +653,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
     <div className="flex-1 flex flex-col h-full bg-transparent overflow-hidden relative">
       {/* Top canvas toolbar — wraps gracefully, hides duplicate Upload button when Upload Box is centered */}
       <div
-        className="min-h-11 py-1.5 border-b bg-black/60 backdrop-blur-xl px-2.5 sm:px-3.5 flex flex-wrap items-center justify-between text-xs text-neutral-300 select-none transition-colors duration-500 shrink-0 w-full gap-2"
+        className="min-h-11 py-1.5 border-b bg-[#10060e]/92 px-2.5 sm:px-3.5 flex flex-wrap items-center justify-between text-xs text-neutral-300 select-none transition-colors duration-300 shrink-0 w-full gap-2"
         style={{ borderColor: `${activeGradient.primaryColor}25` }}
       >
         {/* Left: Active File Info & Replace Upload */}
@@ -875,7 +944,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
                   onUploadImage(e.dataTransfer.files[0]);
                 }
               }}
-              className="w-full flex flex-col items-center justify-center p-6 sm:p-8 text-center border-2 border-dashed rounded-2xl bg-neutral-950/80 backdrop-blur-xl transition-all shadow-2xl group cursor-pointer min-h-[380px]"
+              className="w-full flex flex-col items-center justify-center p-6 sm:p-8 text-center border-2 border-dashed rounded-2xl bg-[#110710]/92 transition-colors shadow-2xl group cursor-pointer min-h-[380px]"
               style={{
                 borderColor: `${activeGradient.primaryColor}55`,
                 boxShadow: `0 20px 60px -15px ${activeGradient.primaryColor}30`,
@@ -1326,4 +1395,4 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = ({
       )}
     </div>
   );
-};
+});

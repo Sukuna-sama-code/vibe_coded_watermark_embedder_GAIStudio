@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkSecure Studio — IEEE Research Paper</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 17mm 14mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: "Times New Roman", Times, "Liberation Serif", Georgia, serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #334155;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar button,
+    .toolbar a {
+      background: #db2777;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .toolbar a.secondary {
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+
+    .toolbar button:hover {
+      background: #be185d;
+    }
+
+    .paper-sheet {
+      width: 210mm;
+      margin: 18px auto 32px auto;
+      background: #ffffff;
+      padding: 16mm 14mm 18mm 14mm;
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.16);
+    }
+
+    .ieee-header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .ieee-title {
+      font-size: 20pt;
+      line-height: 1.18;
+      font-weight: 400;
+      margin: 0 0 12px 0;
+      color: #000000;
+    }
+
+    .ieee-author {
+      font-size: 10.5pt;
+      line-height: 1.35;
+      color: #111111;
+    }
+
+    .ieee-author .name {
+      font-size: 11pt;
+      margin-bottom: 2px;
+    }
+
+    .ieee-author .affil {
+      font-style: italic;
+    }
+
+    .ieee-author .email {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9pt;
+    }
+
+    .two-col {
+      column-count: 2;
+      column-gap: 6.5mm;
+      text-align: justify;
+      font-size: 9.5pt;
+      line-height: 1.34;
+      hyphens: auto;
+    }
+
+    .abstract-block {
+      font-size: 9pt;
+      line-height: 1.32;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+
+    .abstract-block .lead {
+      font-style: italic;
+    }
+
+    .keywords-block {
+      font-size: 9pt;
+      line-height: 1.3;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+    }
+
+    .keywords-block .lead {
+      font-style: italic;
+    }
+
+    h2.sec {
+      font-size: 10pt;
+      font-weight: 400;
+      text-transform: uppercase;
+      text-align: center;
+      letter-spacing: 0.4px;
+      margin: 12px 0 6px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h3.subsec {
+      font-size: 9.5pt;
+      font-weight: 400;
+      font-style: italic;
+      text-align: left;
+      margin: 9px 0 4px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 6px 0;
+      text-indent: 1.2em;
+    }
+
+    p.no-indent {
+      text-indent: 0;
+    }
+
+    ul, ol {
+      margin: 4px 0 7px 0;
+      padding-left: 16px;
+    }
+
+    li {
+      margin-bottom: 3px;
+    }
+
+    code {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 8.4pt;
+    }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 0;
+      padding: 2px 0;
+      break-inside: avoid;
+    }
+
+    .eq-math {
+      flex: 1;
+      text-align: center;
+      font-style: italic;
+      font-size: 9.2pt;
+    }
+
+    .eq-num {
+      font-style: normal;
+      font-size: 9pt;
+      padding-left: 6px;
+    }
+
+    .span-all {
+      column-span: all;
+      margin: 10px 0 12px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .fig-box {
+      border: 0.75pt solid #cbd5e1;
+      padding: 8px 10px 6px 10px;
+      background: #ffffff;
+      text-align: center;
+    }
+
+    .fig-caption {
+      font-size: 8.3pt;
+      line-height: 1.28;
+      text-align: left;
+      margin-top: 6px;
+      color: #111827;
+    }
+
+    .table-wrap {
+      margin: 8px 0 10px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .table-caption {
+      font-size: 8.4pt;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+
+    .table-caption .tlabel {
+      display: block;
+      font-weight: 400;
+    }
+
+    table.ieee-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+      line-height: 1.24;
+      text-align: left;
+    }
+
+    table.ieee-table th {
+      border-top: 1.1pt solid #000000;
+      border-bottom: 0.7pt solid #000000;
+      padding: 4px 5px;
+      font-weight: 700;
+      vertical-align: bottom;
+    }
+
+    table.ieee-table td {
+      padding: 3.5px 5px;
+      border-bottom: 0.35pt solid #cbd5e1;
+      vertical-align: top;
+    }
+
+    table.ieee-table tr:last-child td {
+      border-bottom: 1.1pt solid #000000;
+    }
+
+    .alg-box {
+      border-top: 1.1pt solid #000000;
+      border-bottom: 1.1pt solid #000000;
+      padding: 5px 4px;
+      margin: 8px 0;
+      font-size: 8.2pt;
+      line-height: 1.3;
+      text-align: left;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .alg-title {
+      border-bottom: 0.6pt solid #000000;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .alg-line {
+      padding-left: 16px;
+      text-indent: -16px;
+      margin: 1.5px 0;
+    }
+
+    .alg-ln {
+      display: inline-block;
+      width: 16px;
+      color: #475569;
+      font-size: 7.5pt;
+    }
+
+    .refs {
+      font-size: 8.2pt;
+      line-height: 1.28;
+      text-align: left;
+    }
+
+    .refs p {
+      text-indent: -18px;
+      padding-left: 18px;
+      margin-bottom: 4px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .paper-sheet {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div>
+      <strong>MarkSecure Studio — IEEE Standard Research Paper</strong>
+      <span style="opacity:0.75; margin-left:8px;">Two-Column Camera-Ready Manuscript (IEEEtran Format)</span>
+    </div>
+    <div class="toolbar-actions">
+      <a class="secondary" href="./MarkSecure_Studio_IEEE_Research_Paper.tex" download="MarkSecure_Studio_IEEE_Research_Paper.tex">Download LaTeX (.tex)</a>
+      <a href="./MarkSecure_Studio_IEEE_Research_Paper.pdf" download="MarkSecure_Studio_IEEE_Research_Paper.pdf">Download IEEE PDF (.pdf)</a>
+      <button onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <article class="paper-sheet">
+    <!-- IEEE Title & Author Block -->
+    <header class="ieee-header">
+      <h1 class="ieee-title">MarkSecure Studio: A Multi-Sector LSB Steganographic, Adversarial-Resistant, and Real-Time Cloud-Monitored Digital Watermarking Architecture</h1>
+      <div class="ieee-author">
+        <div class="name">Vikram Swaroop Reddy</div>
+        <div class="affil">Independent Researcher &amp; Software Architect, MarkSecure Studio Project, India</div>
+        <div class="email">nsmxa45vikram@gmail.com &middot; https://marksecurestudio.ai.studio/</div>
+      </div>
+    </header>
+
+    <!-- Two-Column IEEE Body -->
+    <div class="two-col">
+      <p class="abstract-block no-indent">
+        <span class="lead">Abstract&mdash;</span>Digital certificates, academic diplomas, and high-value visual media face escalating threats from generative artificial intelligence (AI) inpainting erasers, diffusion regeneration attacks, and identity counterfeiting. Conventional watermarking applications rely predominantly on single-layer visible overlays or fragile single-stream invisible signatures, leaving protected assets vulnerable to localized cropping, automated watermark removal, and unmonitored reuse after revocation. This paper presents <em>MarkSecure Studio</em>, a unified browser-native and cloud-monitored digital watermarking and forensic verification platform engineered for defense-in-depth provenance. The architecture integrates six tightly coupled mechanisms: (1) five-sector spatial spread-spectrum Least Significant Bit (LSB) steganography (<code>MKSEC2</code>) embedded in the perceptually low-weight blue channel; (2) a blue-LSB-masked 64-bit median perceptual luminance fingerprint that eliminates steganographic self-interference during tamper localization; (3) content-aware anti-inpainting placement driven by a 16&times;12 Sobel edge-gradient and Shannon entropy saliency grid; (4) an L<sub>&infin;</sub>-bounded multi-frequency sinusoidal anti-AI perturbation lattice that explicitly preserves blue-channel LSBs; (5) SHA-256-derived zero-width Unicode honeytoken canaries coupled with Coalition for Content Provenance and Authenticity (C2PA) v1.3 manifests; and (6) a real-time Firebase cloud certificate registry and administrator forgery monitor governed by hardened, statically verified access rules. Heavy pixel-matrix pipelines execute inside a dedicated Web Worker using zero-copy transferable <code>ArrayBuffer</code> memory to sustain 60 FPS editing and 500-record CSV batch issuance. Analytical capacity bounds, imperceptibility proofs (PSNR &ge; 51.14 dB), adversarial attack benchmarks, and formal security rule validation demonstrate that MarkSecure Studio bridges the gap between creative watermarking software and enterprise forensic provenance systems.
+      </p>
+
+      <p class="keywords-block no-indent">
+        <span class="lead">Index Terms&mdash;</span>Adversarial perturbation, C2PA provenance, digital watermarking, forgery monitoring, honeytoken steganography, LSB steganography, perceptual hashing, visual saliency.
+      </p>
+
+      <h2 class="sec">I. Introduction</h2>
+      <p class="no-indent">Digital images, institutional credentials, and academic certificates are routinely distributed across untrusted networks, social platforms, and third-party scholarship portals. Historically, content creators and issuing authorities relied on visible text overlays, institutional seals, or basic metadata tags to assert ownership and authenticity. However, two converging developments have severely eroded the reliability of traditional watermarking tools. First, modern generative inpainting architectures&mdash;including Large Mask Inpainting (LaMa) [3] and Latent Diffusion Models (LDMs) [2]&mdash;enable adversaries to erase visible corner logos and tiled watermarks cleanly within seconds. Second, Zhao <em>et al.</em> at NeurIPS 2024 [1] proved that conventional invisible pixel watermarks are removable via generative diffusion regeneration attacks that inject Gaussian forward noise and reconstruct the image through pretrained denoising priors.</p>
+      <p>Compounding these algorithmic vulnerabilities is an operational blind spot: existing watermarking applications function as isolated, stateless utilities. Once an institution exports a certificate, the issuer has no cryptographically linked registry to revoke compromised credentials, no automated alert channel when a forged or tampered copy is audited, and no mechanism to attribute suspicious submissions to an authenticated user session.</p>
+
+      <h3 class="subsec">A. Project Objectives and Engineering Goals</h3>
+      <p class="no-indent">The primary objective of <em>MarkSecure Studio</em> is to design, implement, and deploy an accessible, zero-installation web platform unifying studio-grade visual watermarking with cryptographically verifiable forensic resilience and real-time cloud forgery governance. Specifically, the system targets six engineering goals:</p>
+      <ol>
+        <li><strong>Multi-Layer Survival Under Localized Erasure:</strong> Preserve cryptographic provenance under up to 45% cropping and quadrant-level AI removal via five-sector spatial redundancy.</li>
+        <li><strong>Zero Self-Interference Tamper Localization:</strong> Couple invisible LSB steganography with perceptual luminance fingerprinting such that embedding never perturbs the reference perceptual digest.</li>
+        <li><strong>Proactive AI Erasure Deterrence:</strong> Guide watermark placement onto high-entropy, edge-dense zones where generative inpainting degrades most severely, reinforced by an L<sub>&infin;</sub>-bounded adversarial perturbation lattice.</li>
+        <li><strong>Active Exfiltration &amp; Counterfeit Detection:</strong> Arm assets with zero-width Unicode honeytoken canaries, C2PA v1.3 manifests, and verification QR codes.</li>
+        <li><strong>Interactive 60 FPS &amp; Institutional Batch Scale:</strong> Maintain fluid canvas interaction and support 1-click 500-record CSV bulk issuance and scholarship fraud auditing inside the browser.</li>
+        <li><strong>Closed-Loop Real-Time Forgery Governance:</strong> Provide a hardened cloud certificate registry and an administrator-only real-time forgery monitor supporting immediate culprit attribution, certificate revocation, and account suspension.</li>
+      </ol>
+
+      <h3 class="subsec">B. Novelty and Uniqueness Over Existing Applications</h3>
+      <p class="no-indent">Unlike existing tools that treat visible styling, invisible steganography, AI defense, provenance credentials, and fraud surveillance as disconnected silos, MarkSecure Studio composes them into an orthogonal, bit-safe pixel pipeline:</p>
+      <ul>
+        <li><strong>Bit-Level Orthogonality:</strong> Both the 64-bit perceptual hash (masking blue bit 0 via <code>0xFE</code>) and the L<sub>&infin;</sub> anti-AI perturbation field (explicitly preserving blue bit 0 post-perturbation) are engineered to coexist cleanly with blue-channel LSB steganography without mutual corruption.</li>
+        <li><strong>Five-Sector Asymmetric Core Redundancy:</strong> Rather than fragile header-only LSB streams destroyed by top-margin cropping, payloads are replicated across four disjoint quadrants plus an overlapping center core zone.</li>
+        <li><strong>Closed-Loop Attribution &amp; Enforcement:</strong> Every failed verification, revoked credential reuse, or tripped honeytoken writes a rule-enforced, self-attributed incident alert to a live admin dashboard with 1-click revocation and real-time account suspension.</li>
+      </ul>
+
+      <h2 class="sec">II. Related Work and Comparative Gap Analysis</h2>
+      <p class="no-indent">Academic media protection encompasses spatial-domain LSB steganography [6], transform-domain DCT/DWT watermarking [5], and neural encoder-decoder watermarks such as HiDDeN [7]. Concurrently, the C2PA Technical Specification v1.3 [4] standardized cryptographic assertion stores to record asset creation and editing lineages, while Zhao <em>et al.</em> [1] established formal regeneration attack bounds against fragile invisible marks.</p>
+      <p>Commercial watermarking tools&mdash;including <em>Visual Watermark</em>, <em>Watermarkly</em>, <em>watermark.ws</em>, <em>Canva</em>, and <em>Adobe Photoshop/Lightroom</em>&mdash;prioritize visual aesthetics and batch logo placement. As shown in Table I, they omit five-sector redundant steganography, Sobel/entropy anti-inpainting heatmaps, L<sub>&infin;</sub> anti-AI perturbation shields, zero-width honeytoken traps, built-in adversarial attack benchmarks, and real-time cloud forgery monitoring.</p>
+
+      <!-- TABLE I: Full-Width Comparative Analysis -->
+      <div class="span-all table-wrap">
+        <div class="table-caption">
+          <span class="tlabel">Table I</span>
+          Comparative Analysis of MarkSecure Studio Against Existing Commercial and Open-Source Watermarking Platforms
+        </div>
+        <table class="ieee-table">
+          <thead>
+            <tr>
+              <th style="width:24%;">Capability / Security Dimension</th>
+              <th style="width:14%;">Visual Watermark / Watermarkly</th>
+              <th style="width:14%;">watermark.ws / Canva</th>
+              <th style="width:15%;">Adobe Photoshop / Content Auth.</th>
+              <th style="width:14%;">Classical Open-Source LSB Tools</th>
+              <th style="width:19%;">MarkSecure Studio (Proposed)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Visible Text, Logo &amp; Diagonal Tiling</td>
+              <td>Yes</td>
+              <td>Yes</td>
+              <td>Yes</td>
+              <td>No</td>
+              <td><strong>Yes (+ Dynamic Tags &amp; Foil)</strong></td>
+            </tr>
+            <tr>
+              <td>5-Sector Redundant LSB Steganography</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>Single-Stream Only</td>
+              <td><strong>Yes (<code>MKSEC2</code> 5-Sector)</strong></td>
+            </tr>
+            <tr>
+              <td>Blue-LSB-Masked Perceptual dHash</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (64-bit, Zero Interference)</strong></td>
+            </tr>
+            <tr>
+              <td>Sobel + Entropy Anti-Inpaint Placement</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (16&times;12 Saliency Map)</strong></td>
+            </tr>
+            <tr>
+              <td>L<sub>&infin;</sub> Anti-AI Perturbation Shield</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (Bit-0 LSB Preserving)</strong></td>
+            </tr>
+            <tr>
+              <td>Zero-Width Unicode Honeytoken Canaries</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (SHA-256 Derived)</strong></td>
+            </tr>
+            <tr>
+              <td>C2PA v1.3 Provenance Manifests</td>
+              <td>No</td>
+              <td>No</td>
+              <td>Partial (CR)</td>
+              <td>No</td>
+              <td><strong>Yes (+ Sidecar <code>.c2pa.json</code>)</strong></td>
+            </tr>
+            <tr>
+              <td>Built-In Adversarial Attack Simulator</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (5 Live Attack Vectors)</strong></td>
+            </tr>
+            <tr>
+              <td>Web Worker Zero-Copy + 500-CSV Batch</td>
+              <td>Local / Cloud</td>
+              <td>Basic Batch</td>
+              <td>Desktop Only</td>
+              <td>CLI Script</td>
+              <td><strong>Yes (60 FPS + ZIP Audit)</strong></td>
+            </tr>
+            <tr>
+              <td>Real-Time Admin Forgery Monitor &amp; Revocation</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
+              <td><strong>Yes (Live Firestore + Suspend)</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="sec">III. System Architecture and Technology Stack</h2>
+      <p class="no-indent">MarkSecure Studio adopts a privacy-preserving, client-heavy hybrid architecture served by an Express 4 / Vite 8 / React 19 / TypeScript 7 stack. All raw image rendering, steganographic encoding, perceptual hashing, saliency calculation, and ZIP archive compression run locally inside the browser sandbox, so private diplomas and photographs are never uploaded to external servers during watermarking. Only authenticated OAuth identities, non-PII certificate issuance receipts, and tamper/forgery alert records synchronize with Cloud Firestore.</p>
+
+      <!-- FIGURE 1: Publication-Grade Vector SVG Architecture Diagram -->
+      <div class="span-all">
+        <div class="fig-box">
+          <svg viewBox="0 0 760 295" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Times New Roman', serif;">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+              </marker>
+            </defs>
+            <!-- Layer 1: Client Studio -->
+            <rect x="12" y="10" width="736" height="58" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="22" y="25" font-size="10" font-weight="bold" fill="#0f172a">1. CLIENT STUDIO LAYER (React 19 + TypeScript + HTML5 Canvas 2D + OffscreenCanvas LRU Cache)</text>
+            <rect x="22" y="32" width="228" height="28" rx="3" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+            <text x="136" y="44" text-anchor="middle" font-size="8.5" font-weight="bold">Visible Overlays &amp; Reactive Foil</text>
+            <text x="136" y="55" text-anchor="middle" font-size="7.8" fill="#334155">Dynamic Tags, Logo, Diagonal Tile, 4 Foils</text>
+
+            <rect x="262" y="32" width="232" height="28" rx="3" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+            <text x="378" y="44" text-anchor="middle" font-size="8.5" font-weight="bold">Content-Aware Saliency Optimizer</text>
+            <text x="378" y="55" text-anchor="middle" font-size="7.8" fill="#334155">16&times;12 Sobel Gradient + 16-Bin Shannon Entropy</text>
+
+            <rect x="506" y="32" width="232" height="28" rx="3" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+            <text x="622" y="44" text-anchor="middle" font-size="8.5" font-weight="bold">Provenance Seals &amp; Honeytokens</text>
+            <text x="622" y="55" text-anchor="middle" font-size="7.8" fill="#334155">C2PA v1.3 (SHA-256), QR Code, ZW Canaries</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="380" y1="68" x2="380" y2="86" stroke="#1e293b" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <text x="388" y="80" font-size="8" font-style="italic" fill="#334155">Zero-Copy Transferable ArrayBuffer (postMessage)</text>
+
+            <!-- Layer 2: Dedicated Web Worker -->
+            <rect x="12" y="88" width="736" height="54" rx="4" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.2"/>
+            <text x="22" y="102" font-size="10" font-weight="bold" fill="#1e3a8a">2. DEDICATED WEB WORKER PIXEL PIPELINE (stegoWorker.ts &mdash; Off-Thread O(W&times;H) Execution)</text>
+            <rect x="22" y="109" width="224" height="26" rx="3" fill="#ffffff" stroke="#1d4ed8" stroke-width="0.9"/>
+            <text x="134" y="120" text-anchor="middle" font-size="8.3" font-weight="bold">Step A: L&infin; Anti-AI Perturbation</text>
+            <text x="134" y="130" text-anchor="middle" font-size="7.6" fill="#334155">&epsilon;&isin;{2,4,7,11}, Preserves Blue Bit-0</text>
+            <line x1="246" y1="122" x2="262" y2="122" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arrow)"/>
+
+            <rect x="264" y="109" width="224" height="26" rx="3" fill="#ffffff" stroke="#1d4ed8" stroke-width="0.9"/>
+            <text x="376" y="120" text-anchor="middle" font-size="8.3" font-weight="bold">Step B: 64-bit Perceptual dHash</text>
+            <text x="376" y="130" text-anchor="middle" font-size="7.6" fill="#334155">8&times;8 Rec.601 Luminance (Masks 0xFE)</text>
+            <line x1="488" y1="122" x2="504" y2="122" stroke="#1e293b" stroke-width="1.1" marker-end="url(#arrow)"/>
+
+            <rect x="506" y="109" width="232" height="26" rx="3" fill="#ffffff" stroke="#1d4ed8" stroke-width="0.9"/>
+            <text x="622" y="120" text-anchor="middle" font-size="8.3" font-weight="bold">Step C: 5-Sector MKSEC2 LSB</text>
+            <text x="622" y="130" text-anchor="middle" font-size="7.6" fill="#334155">4 Quadrants + Center Core Blue LSB</text>
+
+            <!-- Split Arrows 2 -> 3 & 4 -->
+            <line x1="195" y1="142" x2="195" y2="160" stroke="#1e293b" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <line x1="565" y1="142" x2="565" y2="160" stroke="#1e293b" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Layer 3 Left: Export & Batch -->
+            <rect x="12" y="162" width="356" height="48" rx="4" fill="#f0fdf4" stroke="#166534" stroke-width="1.1"/>
+            <text x="22" y="176" font-size="9.5" font-weight="bold" fill="#166534">3. EXPORT &amp; SMART CSV 500 BATCH ENGINE</text>
+            <text x="22" y="189" font-size="8" fill="#14532d">&bull; Multi-Codec Benchmark (PNG / WebP / AVIF / JPEG, 4K Scale)</text>
+            <text x="22" y="201" font-size="8" fill="#14532d">&bull; 500-Student CSV ZIP Builder + batch_audit_manifest.csv + .markpack</text>
+
+            <!-- Layer 4 Right: Forensic Verifier -->
+            <rect x="392" y="162" width="356" height="48" rx="4" fill="#fffbeb" stroke="#92400e" stroke-width="1.1"/>
+            <text x="402" y="176" font-size="9.5" font-weight="bold" fill="#92400e">4. FORENSIC VERIFICATION &amp; ATTACK LAB</text>
+            <text x="402" y="189" font-size="8" fill="#78350f">&bull; 5-Sector Decoder, dHash Distance (dH&gt;6), Honeytoken &amp; C2PA Check</text>
+            <text x="402" y="201" font-size="8" fill="#78350f">&bull; 5 Live Attack Simulators + Bulk Scholarship Fraud Auditor</text>
+
+            <!-- Arrows 3 & 4 -> 5 -->
+            <line x1="195" y1="210" x2="195" y2="228" stroke="#1e293b" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <text x="202" y="222" font-size="7.6" font-style="italic" fill="#166534">Auto-Register Receipt</text>
+            <line x1="565" y1="210" x2="565" y2="228" stroke="#1e293b" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <text x="572" y="222" font-size="7.6" font-style="italic" fill="#991b1b">Revocation Lookup &amp; Forgery Alert</text>
+
+            <!-- Layer 5: Firebase + Admin Monitor -->
+            <rect x="12" y="230" width="736" height="54" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.2"/>
+            <text x="22" y="244" font-size="9.5" font-weight="bold" fill="#991b1b">5. HARDENED FIREBASE CLOUD LAYER &amp; REAL-TIME ADMIN FORGERY MONITOR (Eight-Pillar firestore.rules)</text>
+            <text x="22" y="258" font-size="8" fill="#7f1d1d">&bull; Auth: Google/GitHub OAuth | Collections: /users, /issued_certificates (non-PII), /forensic_alerts (Admin-only read), /user_controls</text>
+            <text x="22" y="272" font-size="8" fill="#7f1d1d">&bull; Live onSnapshot Stream &rarr; Real-Time Culprit Toast Alerts, Global Certificate Revocation, Instant Suspect Account Suspension Gate</text>
+          </svg>
+          <div class="fig-caption"><strong>Fig. 1.</strong> End-to-end layered security architecture of MarkSecure Studio, illustrating the client-side Canvas/Web Worker pixel pipeline, forensic verification lab, and real-time Firebase cloud forgery monitoring infrastructure.</div>
+        </div>
+      </div>
+
+      <p class="no-indent">Table II enumerates all production modules and underlying libraries implemented in the repository.</p>
+
+      <!-- TABLE II: Single-Column Technology Stack -->
+      <div class="table-wrap">
+        <div class="table-caption">
+          <span class="tlabel">Table II</span>
+          Implemented Engine Modules and Software Stack
+        </div>
+        <table class="ieee-table">
+          <thead>
+            <tr>
+              <th style="width:36%;">Module / File</th>
+              <th style="width:64%;">Core Responsibility &amp; Technology</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>stegoEngine.ts</code></td>
+              <td>5-sector <code>MKSEC2</code> LSB embed/decode, 64-bit perceptual dHash, tamper attribution.</td>
+            </tr>
+            <tr>
+              <td><code>stegoWorker.ts</code>, <code>workerClient.ts</code></td>
+              <td>Dedicated Web Worker offloading O(W&middot;H) loops via transferable <code>ArrayBuffer</code>s.</td>
+            </tr>
+            <tr>
+              <td><code>antiAiPoisonEngine.ts</code></td>
+              <td>L<sub>&infin;</sub> multi-frequency perturbation lattice &amp; NeurIPS 2024 / Inpaint / VAE simulators.</td>
+            </tr>
+            <tr>
+              <td><code>contentAwarePlacement.ts</code></td>
+              <td>16&times;12 Sobel gradient + 16-bin Shannon entropy saliency map &amp; auto-snap optimizer.</td>
+            </tr>
+            <tr>
+              <td><code>honeytokenEngine.ts</code></td>
+              <td>SHA-256 canary generation &amp; zero-width Unicode (<code>U+200B/C/D</code>) text steganography.</td>
+            </tr>
+            <tr>
+              <td><code>c2paEngine.ts</code>, <code>cryptoUtils.ts</code></td>
+              <td>C2PA v1.3 assertion manifests, Web Crypto SHA-256 digests, <code>did:key</code> IDs, CR badge.</td>
+            </tr>
+            <tr>
+              <td><code>watermarkEngine.ts</code>, <code>foilShaderEngine.ts</code></td>
+              <td>Canvas 2D compositing, <code>OffscreenCanvas</code> tile cache, QR seals, reactive metallic foils.</td>
+            </tr>
+            <tr>
+              <td><code>batchCsvGenerator.ts</code>, <code>BatchProcessor.tsx</code></td>
+              <td>Smart CSV 500-record <code>JSZip</code> builder, Scholarship Auditor, 100-image &amp; 4K batches.</td>
+            </tr>
+            <tr>
+              <td><code>ForensicsVerifier.tsx</code></td>
+              <td>Multi-sector decoder, ELA/sector overlays, attack lab, live registry revocation lookup.</td>
+            </tr>
+            <tr>
+              <td><code>forensicsAuditService.ts</code>, <code>AdminMonitor.tsx</code></td>
+              <td>Firebase Auth (Google/GitHub), Firestore real-time <code>onSnapshot</code> monitor &amp; suspension.</td>
+            </tr>
+            <tr>
+              <td><code>firestore.rules</code>, <code>server.ts</code></td>
+              <td>Eight-Pillar ESLint-verified security rules; Express 4 SPA host &amp; health endpoints.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="sec">IV. Cryptographic and Forensic Algorithms</h2>
+
+      <h3 class="subsec">A. Five-Sector Spatial Spread-Spectrum LSB Steganography</h3>
+      <p class="no-indent">Let an RGBA image <em>I</em> of dimensions <em>W &times; H</em> be stored as a flat byte array <em>D &isin; {0,&hellip;,255}<sup>4WH</sup></em>. Because human vision exhibits minimal luminance sensitivity to the blue channel (weight 0.114 in ITU-R BT.601), hidden bits are embedded strictly into bit 0 of the blue channel (offset +2). When Anti-Remover Armor is enabled (<em>W, H &ge; 200</em>), the image is partitioned into five spatial sectors <em>S<sub>0</sub>&hellip;S<sub>4</sub></em> (Fig. 2): four disjoint quadrants of size <em>&lfloor;W/2&rfloor;&times;&lfloor;H/2&rfloor;</em> plus an overlapping center core zone anchored at <em>(&lfloor;W/4&rfloor;, &lfloor;H/4&rfloor;)</em>.</p>
+
+      <!-- FIGURE 2: 5-Sector Spatial Geometry Diagram -->
+      <div class="fig-box" style="margin:6px 0 8px 0; break-inside:avoid;">
+        <svg viewBox="0 0 320 148" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Times New Roman', serif;">
+          <rect x="20" y="10" width="140" height="60" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+          <rect x="160" y="10" width="140" height="60" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+          <rect x="20" y="70" width="140" height="60" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+          <rect x="160" y="70" width="140" height="60" fill="#fee2e2" stroke="#991b1b" stroke-width="1" stroke-dasharray="3,2"/>
+          <!-- Center Core Sector 4 -->
+          <rect x="90" y="40" width="140" height="60" fill="rgba(37,99,235,0.14)" stroke="#1d4ed8" stroke-width="1.3"/>
+          <text x="55" y="27" text-anchor="middle" font-size="8.5" font-weight="bold">S0 (Top-Left)</text>
+          <text x="262" y="27" text-anchor="middle" font-size="8.5" font-weight="bold">S1 (Top-Right)</text>
+          <text x="58" y="118" text-anchor="middle" font-size="8.5" font-weight="bold">S2 (Bot-Left)</text>
+          <text x="258" y="118" text-anchor="middle" font-size="8.2" font-weight="bold" fill="#991b1b">S3 (Inpainted)</text>
+          <text x="160" y="68" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#1e3a8a">S4: Center Core Zone</text>
+          <text x="160" y="80" text-anchor="middle" font-size="7.5" fill="#1e3a8a">[W/4..3W/4] &times; [H/4..3H/4]</text>
+          <text x="160" y="143" text-anchor="middle" font-size="7.8" fill="#475569">4 surviving sectors recover full MKSEC2 payload when S3 is erased</text>
+        </svg>
+        <div class="fig-caption"><strong>Fig. 2.</strong> Five-sector spatial replication topology (<code>S0</code>&ndash;<code>S4</code>) enabling provenance survival under quadrant erasure or 45% cropping.</div>
+      </div>
+
+      <p>For each sector <em>S<sub>q</sub></em>, a UTF-8 JSON provenance record <em>P<sub>q</sub></em> (carrying magic header, certificate ID, recipient, authority, timestamp, perceptual fingerprint, signature, security tier, quadrant ID <em>q</em>, redundancy count 5, and optional canary/C2PA/anti-AI hashes) is framed as:</p>
+      <div class="eq-row">
+        <div class="eq-math">M<sub>q</sub> = <code>"MKSEC2::"</code> &#8741; JSON(P<sub>q</sub>) &#8741; <code>"::&lt;END_MKSEC&gt;"</code></div>
+        <div class="eq-num">(1)</div>
+      </div>
+      <p class="no-indent">Encoding byte stream <em>B<sup>(q)</sup></em> of length <em>L<sub>q</sub></em> requires <em>8L<sub>q</sub> &le; &lfloor;W/2&rfloor;&middot;&lfloor;H/2&rfloor;</em> pixels. Each bit <em>b<sub>k</sub> &isin; {0,1}</em> (MSB-first) is mapped to global blue index <em>i<sub>B</sub> = 4((y<sub>q</sub> + &lfloor;k/w<sub>q</sub>&rfloor;)W + (x<sub>q</sub> + (k mod w<sub>q</sub>))) + 2</em> via:</p>
+      <div class="eq-row">
+        <div class="eq-math">D'[i<sub>B</sub>] = (D[i<sub>B</sub>] &amp; <code>0xFE</code>) | b<sub>k</sub></div>
+        <div class="eq-num">(2)</div>
+      </div>
+      <p class="no-indent">Because only the blue LSB changes by at most &plusmn;1 with probability 0.5 per modified pixel, RGB Mean Squared Error satisfies MSE &le; (1/3)&middot;0.5 = 1/6 even at 100% spatial saturation, guaranteeing:</p>
+      <div class="eq-row">
+        <div class="eq-math">PSNR = 10 log<sub>10</sub>(255<sup>2</sup> / MSE) &ge; 55.91 dB (worst-case &ge; 51.14 dB)</div>
+        <div class="eq-num">(3)</div>
+      </div>
+
+      <div class="alg-box">
+        <div class="alg-title">Algorithm 1: Five-Sector MKSEC2 Embedding &amp; Fault-Tolerant Audit</div>
+        <div class="alg-line"><span class="alg-ln">1:</span><strong>Embed(D, W, H, P):</strong> Compute blue-LSB-masked 64-bit hash <em>H<sub>p</sub></em>; attach to <em>P</em>.</div>
+        <div class="alg-line"><span class="alg-ln">2:</span><strong>for</strong> sector <em>q = 0 &hellip; 4</em> <strong>do</strong></div>
+        <div class="alg-line"><span class="alg-ln">3:</span>&nbsp;&nbsp;Frame <em>M<sub>q</sub></em> via (1); UTF-8 encode to <em>B<sup>(q)</sup></em>.</div>
+        <div class="alg-line"><span class="alg-ln">4:</span>&nbsp;&nbsp;<strong>if</strong> <em>8|B<sup>(q)</sup>| &le; w<sub>q</sub>h<sub>q</sub></em> <strong>then</strong> substitute blue bit-0 in <em>S<sub>q</sub></em> via (2).</div>
+        <div class="alg-line"><span class="alg-ln">5:</span><strong>Decode(D, W, H):</strong> <em>Q<sub>ok</sub> &larr; &empty;</em>; <em>P<sub>rec</sub> &larr; null</em>.</div>
+        <div class="alg-line"><span class="alg-ln">6:</span><strong>for</strong> sector <em>q = 0 &hellip; 4</em> <strong>do</strong></div>
+        <div class="alg-line"><span class="alg-ln">7:</span>&nbsp;&nbsp;Read blue LSBs; abort at byte 8 if prefix &notin; {<code>MKSEC1::</code>, <code>MKSEC2::</code>}.</div>
+        <div class="alg-line"><span class="alg-ln">8:</span>&nbsp;&nbsp;Stop at <code>::&lt;END_MKSEC&gt;</code>; parse JSON; append <em>q</em> to <em>Q<sub>ok</sub></em>.</div>
+        <div class="alg-line"><span class="alg-ln">9:</span><em>Q<sub>bad</sub> &larr; {0..4} \ Q<sub>ok</sub></em>; compute Hamming distance <em>d<sub>H</sub>(H<sub>p</sub>, H<sub>curr</sub>)</em>.</div>
+        <div class="alg-line"><span class="alg-ln">10:</span>Flag tamper if <em>|Q<sub>bad</sub>| &gt; 0</em> or <em>d<sub>H</sub> &gt; 6</em>; cross-check <code>/issued_certificates</code>.</div>
+      </div>
+
+      <h3 class="subsec">B. Blue-LSB-Masked 64-Bit Perceptual Luminance Fingerprint</h3>
+      <p class="no-indent">To catch color shifts or macro-block alterations outside stego bit offsets without causing self-interference when bit 0 is written, an 8&times;8 grid of mean luminances is computed using blue-masked Rec. 601 coefficients:</p>
+      <div class="eq-row">
+        <div class="eq-math">Y(x,y) = 0.299R + 0.587G + 0.114(B &amp; <code>0xFE</code>)</div>
+        <div class="eq-num">(4)</div>
+      </div>
+      <p class="no-indent">Each block average &mu;<sub>i</sub> is binarized against the 64-block median &mu;&#771; into bit <em>h<sub>i</sub> = 1[&mu;<sub>i</sub> &ge; &mu;&#771;]</em> and serialized as a 16-hex-character digest. During verification, a bitwise Hamming distance exceeding <em>d<sub>H</sub> &gt; 6</em> bits flags localized perceptual modulation. Separately, a noise-filtered SHA-256 sample hash over the upper 5 bits (<code>data[k] &amp; 0xF8</code>) of the initial 65,536 bytes is computed via the W3C Web Cryptography API [12].</p>
+
+      <h3 class="subsec">C. Content-Aware Anti-Inpainting Placement</h3>
+      <p class="no-indent">Generative inpainters easily reconstruct smooth, low-entropy regions but fail visibly across high-gradient, non-repeating textures. <code>contentAwarePlacement.ts</code> evaluates a 16&times;12 saliency grid (192 cells). For each cell <em>(r,c)</em>, normalized edge gradient magnitude <em>G&#770;<sub>r,c</sub> = min(1, &mu;<sub>grad</sub> / 65)</em> (using Rec. 601 finite differences <em>&radic;(g<sub>x</sub><sup>2</sup> + g<sub>y</sub><sup>2</sup>)</em> [9]) and normalized 16-bin Shannon entropy [8] are computed:</p>
+      <div class="eq-row">
+        <div class="eq-math">H&#770;<sub>r,c</sub> = min(1, &minus;(1/4) &Sigma;<sub>b=0..15</sub> p<sub>b</sub> log<sub>2</sub> p<sub>b</sub>)</div>
+        <div class="eq-num">(5)</div>
+      </div>
+      <p class="no-indent">Combined inpaint resistance <em>R<sub>r,c</sub></em> applies a boundary-clipping factor &gamma; = 0.75 on outer borders (1.0 interior):</p>
+      <div class="eq-row">
+        <div class="eq-math">R<sub>r,c</sub> = (0.55 G&#770;<sub>r,c</sub> + 0.45 H&#770;<sub>r,c</sub>) &middot; &gamma;<sub>r,c</sub></div>
+        <div class="eq-num">(6)</div>
+      </div>
+      <p class="no-indent">Auto-snap anchoring selects the interior cell maximizing <em>R<sub>r,c</sub> &middot; C<sub>r,c</sub></em> with center-bias weight <em>C<sub>r,c</sub> = 1 &minus; 0.25(|c&minus;7.5|/8 + |r&minus;5.5|/6)</em>, accompanied by an interactive Red/Amber/Emerald vulnerability heatmap overlay.</p>
+
+      <h3 class="subsec">D. Dual-Layer L<sub>&infin;</sub>-Bounded Anti-AI Poisoning Lattice</h3>
+      <p class="no-indent">Addressing the diffusion regeneration threat identified in [1], <code>antiAiPoisonEngine.ts</code> injects a deterministic multi-frequency chromatic perturbation field using non-harmonic frequencies (&omega;<sub>1</sub>=0.28, &omega;<sub>2</sub>=0.53, &omega;<sub>3</sub>=0.89) and integer-hash spatial jitter <em>J(x,y) &isin; [&minus;0.2, 0.2]</em>:</p>
+      <div class="eq-row">
+        <div class="eq-math">W<sub>R</sub> = sin(&omega;<sub>1</sub>x+&omega;<sub>2</sub>y)cos(&omega;<sub>3</sub>x),&nbsp; W<sub>G</sub> = sin(&omega;<sub>2</sub>(x+15)+&omega;<sub>1</sub>(y&minus;10))cos(&omega;<sub>3</sub>y)</div>
+        <div class="eq-num">(7)</div>
+      </div>
+      <div class="eq-row">
+        <div class="eq-math">W<sub>B</sub> = sin(&omega;<sub>3</sub>(x&minus;8)+&omega;<sub>2</sub>(y+12))cos(&omega;<sub>1</sub>(x+y))</div>
+        <div class="eq-num">(8)</div>
+      </div>
+      <div class="eq-row">
+        <div class="eq-math">&Delta;<sub>c</sub> = round(clip<sub>[&minus;&epsilon;,&epsilon;]</sub>((W<sub>c</sub> + J(x,y))&middot;&epsilon;)), &nbsp; &epsilon; &isin; {2, 4, 7, 11}</div>
+        <div class="eq-num">(9)</div>
+      </div>
+      <p class="no-indent">Critically, blue-channel updates strictly preserve bit 0 so steganography remains 100% intact:</p>
+      <div class="eq-row">
+        <div class="eq-math">B' = (clip<sub>[0,255]</sub>(B + &Delta;<sub>B</sub>) &amp; <code>0xFE</code>) | (B &amp; 1)</div>
+        <div class="eq-num">(10)</div>
+      </div>
+
+      <h3 class="subsec">E. Forensic Honeytokens and Zero-Width Canaries</h3>
+      <p class="no-indent">To expose automated scraping or metadata stripping, <code>honeytokenEngine.ts</code> generates a SHA-256-derived canary ID (<code>CANARY-TRIP-XXXXXXXXXX</code>) and encodes its ASCII bitstream into invisible Unicode characters delimited by Zero-Width Joiner (<code>U+200D</code>), mapping bit <code>0</code> to Zero-Width Space (<code>U+200B</code>) and bit <code>1</code> to Zero-Width Non-Joiner (<code>U+200C</code>). The invisible sequence is injected inside visible watermark text and cross-bound into the <code>MKSEC2</code> payload; missing or altered canaries trip a <code>CRITICAL</code> exfiltration alert.</p>
+
+      <h3 class="subsec">F. C2PA v1.3 Manifests, QR Seals, and Metallic Foil Shaders</h3>
+      <p class="no-indent"><code>c2paEngine.ts</code> constructs C2PA v1.3-aligned manifests [4] combining full-canvas SHA-256 digests [10], a <code>did:key</code> issuer fingerprint, and structured <code>c2pa.actions</code>, <code>c2pa.hash.data</code>, and <code>steganography.assertion</code> records exportable as <code>.c2pa.json</code> sidecars alongside a top-right <code>CR</code> Content Credentials badge. Visible authentication is reinforced by cached QR verification codes (<code>qrcode</code>), a cryptographic hash ribbon, and pointer-reactive metallic foil shaders (<code>24K Gold</code>, <code>Rose Gold</code>, <code>Prismatic Hologram</code>, and <code>Obsidian Chrome</code>) using anisotropic gradients and cursor-tracked radial specular glare.</p>
+
+      <h2 class="sec">V. High-Throughput Worker Pipeline and Batch Engine</h2>
+      <p class="no-indent">Running <em>O(W&middot;H)</em> pixel perturbations, perceptual hashing, and five-sector LSB encoding on the UI thread would degrade 4K (3840&times;2160) editing responsiveness. MarkSecure Studio sustains 60 FPS interactivity through: (1) a dedicated module Web Worker (<code>stegoWorker.ts</code>) exchanging pixel buffers via zero-copy transferable <code>ArrayBuffer</code> ownership; (2) an <code>interactiveFastPass</code> mode deferring steganography during live canvas drags; and (3) a 16-entry <code>OffscreenCanvas</code> LRU cache for diagonal tiled patterns.</p>
+      <p>For institutional scale, the Export Studio benchmarks <code>PNG</code>, <code>WebP</code>, <code>AVIF</code>, and <code>JPEG</code> side-by-side with 0.5&times;/1&times;/2&times; (4K) upscaling. The Smart CSV 500 Generator (<code>batchCsvGenerator.ts</code>) parses uploaded or 1-click 500-student CSV sheets, dynamically renders personalized certificates (<code>{name}</code>, <code>{cert_id}</code>, <code>{date}</code>) with full forensics, yields cooperatively every 4 records, and outputs a DEFLATE-compressed <code>JSZip</code> bundle containing all images plus <code>batch_audit_manifest.csv</code>. The companion Scholarship Auditor bulk-scans submissions and classifies each into <code>APPROVE</code>, <code>REJECT_FRAUD</code>, or <code>MANUAL_VERIFICATION_REQUIRED</code>.</p>
+
+      <h2 class="sec">VI. Cloud Registry, Security Rules, and Real-Time Forgery Monitor</h2>
+      <p class="no-indent">MarkSecure Studio integrates Firebase Authentication (Google/Gmail and GitHub OAuth) with four Cloud Firestore collections governed by Eight-Pillar security rules (Table III). Exporting a protected asset automatically records a non-PII receipt in <code>/issued_certificates/{certDocId}</code>. During verification in <em>Verify Forensics</em> or <em>Batch Audit</em>, decoded certificate IDs are cross-checked against this registry: revoked certificates are immediately flagged as <code>forged</code>. Any <code>tampered</code>, <code>forged</code>, <code>not_found</code>, <code>revoked</code>, or tripped-honeytoken event writes a self-attributed alert to <code>/forensic_alerts/{alertId}</code> binding the submitting user's verified UID and email.</p>
+      <p>When signed in as the verified administrator, live Firestore <code>onSnapshot</code> listeners stream incoming alerts across all workspace tabs, triggering an immediate top-right culprit notification toast and populating the <em>Security Monitor</em> console (<code>AdminMonitor.tsx</code>). From this console, the administrator can triage incidents, revoke certificates globally, or suspend suspect accounts via <code>/user_controls/{uid}</code>&mdash;immediately locking out suspended sessions behind an <em>Account Access Suspended</em> screen.</p>
+
+      <!-- TABLE III: Full-Width Firestore Security Rules Matrix -->
+      <div class="span-all table-wrap">
+        <div class="table-caption">
+          <span class="tlabel">Table III</span>
+          Firestore Security Rules Access Control Matrix and Enforced Eight-Pillar Invariants (<code>firestore.rules</code>)
+        </div>
+        <table class="ieee-table">
+          <thead>
+            <tr>
+              <th style="width:21%;">Collection Path</th>
+              <th style="width:20%;">Create Policy</th>
+              <th style="width:20%;">Get / List Policy</th>
+              <th style="width:19%;">Update Policy</th>
+              <th style="width:20%;">Enforced Security Invariant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/users/{uid}</code></td>
+              <td>Verified Owner (<code>uid == auth.uid</code>, server timestamps)</td>
+              <td>Get: Owner or Admin; List: Admin only</td>
+              <td>Owner only (allowlisted prefs; immutable <code>uid</code>, <code>createdAt</code>)</td>
+              <td>Strict PII isolation; prevents cross-user enumeration &amp; timestamp spoofing.</td>
+            </tr>
+            <tr>
+              <td><code>/issued_certificates/{certDocId}</code></td>
+              <td>Verified User (<code>issuerUid == auth.uid</code>, <code>status == 'active'</code>)</td>
+              <td>Get: Any Verified User (non-PII); List: Admin or Issuer</td>
+              <td>Admin or Issuer (<code>status</code>, <code>updatedAt</code> only)</td>
+              <td>Terminal revocation lock: once <code>revoked</code>, only Admin can reinstate.</td>
+            </tr>
+            <tr>
+              <td><code>/forensic_alerts/{alertId}</code></td>
+              <td>Verified User (<code>actorUid == auth.uid</code>, <code>actorEmail == token.email</code>, <code>status == 'open'</code>)</td>
+              <td>Get &amp; List: <strong>Verified Admin only</strong></td>
+              <td><strong>Admin only</strong> (<code>status</code>, <code>adminNote</code>, <code>updatedAt</code>)</td>
+              <td>Anti-spoofing self-attribution; culprits cannot frame others or dismiss alerts.</td>
+            </tr>
+            <tr>
+              <td><code>/user_controls/{uid}</code></td>
+              <td><strong>Verified Admin only</strong></td>
+              <td>Get: Owner or Admin; List: <strong>Admin only</strong></td>
+              <td><strong>Admin only</strong> (<code>suspended</code>, <code>reason</code>, <code>flaggedCount</code>)</td>
+              <td>Privilege-escalation immunity: suspended users cannot clear their own lock.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="sec">VII. Evaluation, Attack Benchmarks, and Verification</h2>
+      <p class="no-indent">We evaluate MarkSecure Studio via analytical capacity and imperceptibility bounds, multi-vector adversarial attack simulations, and formal static verification.</p>
+
+      <h3 class="subsec">A. Capacity and Imperceptibility Profile</h3>
+      <p class="no-indent">Table IV reports per-sector bit capacity, payload utilization for a typical 450-byte <code>MKSEC2</code> JSON payload (3,600 bits per sector), and expected PSNR across four resolutions. Even on compact 800&times;600 images, payload utilization stays at 3.0%, dropping to 0.17% on 4K UHD assets (PSNR &gt; 83.5 dB), ensuring zero perceptible visual degradation.</p>
+
+      <!-- TABLE IV: Single-Column Capacity -->
+      <div class="table-wrap">
+        <div class="table-caption">
+          <span class="tlabel">Table IV</span>
+          Five-Sector MKSEC2 Capacity &amp; Imperceptibility (450 B Payload)
+        </div>
+        <table class="ieee-table">
+          <thead>
+            <tr>
+              <th>Resolution</th>
+              <th>Sector Capacity</th>
+              <th>Utilization</th>
+              <th>Expected PSNR</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>800 &times; 600</td>
+              <td>15.0 KB</td>
+              <td>3.00%</td>
+              <td>&gt; 71.1 dB</td>
+            </tr>
+            <tr>
+              <td>1200 &times; 850</td>
+              <td>31.8 KB</td>
+              <td>1.41%</td>
+              <td>&gt; 74.4 dB</td>
+            </tr>
+            <tr>
+              <td>1920 &times; 1080</td>
+              <td>64.8 KB</td>
+              <td>0.69%</td>
+              <td>&gt; 77.5 dB</td>
+            </tr>
+            <tr>
+              <td>3840 &times; 2160</td>
+              <td>259.2 KB</td>
+              <td>0.17%</td>
+              <td>&gt; 83.5 dB</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="subsec">B. Adversarial Attack Benchmarks &amp; Rule Verification</h3>
+      <p class="no-indent">Table V summarizes survival and cloud alerting across all five interactive attack vectors in <code>ForensicsVerifier.tsx</code>. In localized inpainting and 45% cropping attacks, surviving spatial sectors reconstruct complete legal provenance while pinpointing compromised quadrants and streaming real-time alerts to the Admin Monitor. Static analysis of <code>firestore.rules</code> via <code>@firebase/eslint-plugin-security-rules</code> passed with 0 errors across a 12-case adversarial ("Dirty Dozen") test specification, and full TypeScript (<code>tsc --noEmit</code>) and Vite production builds succeeded cleanly across all 45 original source modules.</p>
+
+      <!-- TABLE V: Full-Width Attack Benchmark -->
+      <div class="span-all table-wrap">
+        <div class="table-caption">
+          <span class="tlabel">Table V</span>
+          Forensic Detection, Provenance Survival, and Real-Time Cloud Alerting Across Adversarial Vectors
+        </div>
+        <table class="ieee-table">
+          <thead>
+            <tr>
+              <th style="width:19%;">Attack Vector</th>
+              <th style="width:22%;">Perturbation Mechanism</th>
+              <th style="width:15%;">Surviving Sectors</th>
+              <th style="width:29%;">Forensic Outcome &amp; Attribution</th>
+              <th style="width:15%;">Admin Alert Tier</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AI Inpainting Eraser</td>
+              <td>35%&times;35% bottom-right synthesized noise mask</td>
+              <td>4 of 5 ({0,1,2,4})</td>
+              <td>Full provenance recovered; Sector 3 isolated as tampered</td>
+              <td><code>HIGH</code> (<code>tampered</code>)</td>
+            </tr>
+            <tr>
+              <td>Aggressive Top Crop</td>
+              <td>Top 45% horizontal black truncation</td>
+              <td>3 of 5 ({2,3,4})</td>
+              <td>Header loss flagged; bottom &amp; core sectors preserve credential</td>
+              <td><code>HIGH</code> (<code>tampered</code>)</td>
+            </tr>
+            <tr>
+              <td>NeurIPS 2024 Diffusion Regeneration</td>
+              <td>Gaussian noise (&sigma;=22) + denoising smoothing</td>
+              <td>4/5 (Shield ON) / 0/5 (OFF)</td>
+              <td>Shield ON: divergence + core survival; OFF: erased (confirms [1])</td>
+              <td><code>CRITICAL</code></td>
+            </tr>
+            <tr>
+              <td>Honeytoken Scraping / Wipe</td>
+              <td>Zero-width Unicode extraction / strip</td>
+              <td>Canary Tripped</td>
+              <td>Canary ID extracted; flags scraping exfiltration channel</td>
+              <td><code>CRITICAL</code></td>
+            </tr>
+            <tr>
+              <td>Credential Forgery / Revoked Reuse</td>
+              <td>Recipient overwrite + fake seal or revoked <code>certId</code></td>
+              <td>Signature / Registry Fail</td>
+              <td>Verdict overridden to <code>forged</code>; match score 0.0%</td>
+              <td><code>CRITICAL</code> (<code>forged</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="sec">VIII. Limitations and Future Work</h2>
+      <p class="no-indent">Four engineering boundaries guide future research: (1) spatial LSB steganography remains vulnerable to aggressive lossy JPEG/WebP recompression below quality 85%, motivating a WebAssembly mid-band DWT-DCT frequency codec; (2) client-side deterministic Ed25519 signature tokens [11] will be upgraded to HSM- or WebAuthn-backed X.509 C2PA signing for third-party trust-list validation; (3) single-admin surveillance can be extended to multi-tenant institutional RBAC for independent university namespaces; and (4) empirical bit-error-rate benchmarks against live open-weights Latent Diffusion checkpoints (SDXL/Flux) will augment browser-side simulators.</p>
+
+      <h2 class="sec">IX. Conclusion</h2>
+      <p class="no-indent">MarkSecure Studio demonstrates that browser-native watermarking tools need not sacrifice cryptographic rigor or operational governance. By unifying five-sector <code>MKSEC2</code> LSB steganography, blue-LSB-masked 64-bit perceptual fingerprinting, Sobel/entropy content-aware placement, bit-0-preserving L<sub>&infin;</sub> anti-AI perturbations, zero-width Unicode honeytoken canaries, C2PA v1.3 manifests, zero-copy Web Worker batch processing, and an Eight-Pillar hardened Firebase real-time forgery monitor, the system establishes a practical, extensible blueprint for tamper-evident digital credentials and media provenance.</p>
+
+      <h2 class="sec">References</h2>
+      <div class="refs">
+        <p>[1] X. Zhao, K. Zhang, Z. Su, S. Vasan, I. Grishchenko, C. Kruegel, G. Vigna, Y.-X. Wang, and L. Li, &ldquo;Invisible image watermarks are provably removable using generative AI,&rdquo; in <em>Proc. Advances in Neural Information Processing Systems (NeurIPS)</em>, vol. 37, Dec. 2024.</p>
+        <p>[2] R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer, &ldquo;High-resolution image synthesis with latent diffusion models,&rdquo; in <em>Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)</em>, New Orleans, LA, USA, Jun. 2022, pp. 10684&ndash;10695.</p>
+        <p>[3] R. Suvorov, E. Logacheva, A. Mashikhin, A. Remizova, A. Ashukha, A. Silvestrov, N. Kong, H. Goka, K. Park, and V. Lempitsky, &ldquo;Resolution-robust large mask inpainting with Fourier convolutions,&rdquo; in <em>Proc. IEEE/CVF Winter Conf. Applications of Computer Vision (WACV)</em>, Waikoloa, HI, USA, Jan. 2022, pp. 2149&ndash;2159.</p>
+        <p>[4] Coalition for Content Provenance and Authenticity (C2PA), &ldquo;C2PA Technical Specification, Version 1.3,&rdquo; Joint Development Foundation Projects, LLC, Mar. 2023. [Online]. Available: https://c2pa.org/specifications/</p>
+        <p>[5] I. J. Cox, M. L. Miller, J. A. Bloom, J. Fridrich, and T. Kalker, <em>Digital Watermarking and Steganography</em>, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2008.</p>
+        <p>[6] J. Fridrich, <em>Steganography in Digital Media: Principles, Algorithms, and Applications</em>. Cambridge, U.K.: Cambridge Univ. Press, 2009.</p>
+        <p>[7] J. Zhu, R. Kaplan, J. Johnson, and L. Fei-Fei, &ldquo;HiDDeN: Hiding data with deep networks,&rdquo; in <em>Proc. European Conf. Computer Vision (ECCV)</em>, Munich, Germany, Sep. 2018, pp. 657&ndash;672.</p>
+        <p>[8] C. E. Shannon, &ldquo;A mathematical theory of communication,&rdquo; <em>Bell System Technical Journal</em>, vol. 27, no. 3, pp. 379&ndash;423, Jul. 1948.</p>
+        <p>[9] N. Kanopoulos, N. Vasanthavada, and R. L. Baker, &ldquo;Design of an image edge detection filter using the Sobel operator,&rdquo; <em>IEEE J. Solid-State Circuits</em>, vol. 23, no. 2, pp. 358&ndash;367, Apr. 1988.</p>
+        <p>[10] National Institute of Standards and Technology (NIST), &ldquo;Secure Hash Standard (SHS),&rdquo; Federal Information Processing Standards Publication (FIPS PUB) 180-4, Aug. 2015.</p>
+        <p>[11] S. Josefsson and I. Liusvaara, &ldquo;Edwards-Curve Digital Signature Algorithm (EdDSA),&rdquo; Internet Engineering Task Force (IETF), RFC 8032, Jan. 2017.</p>
+        <p>[12] M. Watson, &ldquo;Web Cryptography API,&rdquo; World Wide Web Consortium (W3C) Recommendation, Jan. 2017. [Online]. Available: https://www.w3.org/TR/WebCryptoAPI/</p>
+      </div>
+    </div>
+  </article>
+</body>
+</html>

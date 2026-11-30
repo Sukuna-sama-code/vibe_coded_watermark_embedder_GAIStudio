@@ -1,4 +1,4 @@
-export type MediaMode = 'image' | 'verify' | 'batch';
+export type MediaMode = 'image' | 'verify' | 'batch' | 'admin';
 
 export type ControlPanelTab = 'text' | 'logo' | 'position' | 'forensics' | 'presets';
 

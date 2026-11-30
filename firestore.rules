@@ -33,7 +33,12 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
-    // Validation Blueprint for UserProfile (matches firebase-blueprint.json verbatim)
+    // Verified System Admin check (pure token evaluation — zero get()/exists() in list rules)
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'nsmxa45vikram@gmail.com';
+    }
+
+    // 1. Validation Blueprint: UserProfile
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
@@ -66,10 +71,169 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Private User Profiles — Strict PII Isolation
+    // 2. Validation Blueprint: IssuedCertificate
+    function isValidIssuedCertificate(data) {
+      return data.keys().hasAll([
+          'certId',
+          'issuerUid',
+          'issuerOrg',
+          'recipientName',
+          'securityLevel',
+          'format',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'certId',
+          'issuerUid',
+          'issuerOrg',
+          'recipientName',
+          'sha256Digest',
+          'honeytokenCanaryId',
+          'securityLevel',
+          'format',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.certId is string
+        && data.certId.size() >= 1
+        && data.certId.size() <= 80
+        && isValidId(data.issuerUid)
+        && data.issuerOrg is string
+        && data.issuerOrg.size() >= 1
+        && data.issuerOrg.size() <= 120
+        && data.recipientName is string
+        && data.recipientName.size() >= 1
+        && data.recipientName.size() <= 120
+        && (!('sha256Digest' in data) || (data.sha256Digest is string && data.sha256Digest.size() <= 128))
+        && (!('honeytokenCanaryId' in data) || (data.honeytokenCanaryId is string && data.honeytokenCanaryId.size() <= 64))
+        && data.securityLevel is string
+        && data.securityLevel in ['standard', 'tamper-evident', 'high-forensic', 'military-immune']
+        && data.format is string
+        && data.format in ['png', 'webp', 'avif', 'jpeg', 'batch_zip']
+        && data.status is string
+        && data.status in ['active', 'revoked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 3. Validation Blueprint: ForensicAlert
+    function isValidForensicAlert(data) {
+      return data.keys().hasAll([
+          'alertId',
+          'actorUid',
+          'actorEmail',
+          'actorDisplayName',
+          'actorProvider',
+          'certId',
+          'verdict',
+          'severity',
+          'sourceModule',
+          'matchScore',
+          'tamperedSectors',
+          'tamperSummary',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId',
+          'actorUid',
+          'actorEmail',
+          'actorDisplayName',
+          'actorProvider',
+          'certId',
+          'verdict',
+          'severity',
+          'sourceModule',
+          'matchScore',
+          'tamperedSectors',
+          'tamperSummary',
+          'honeytokenCanaryId',
+          'originalIssuerOrg',
+          'originalIssuerUid',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.alertId)
+        && isValidId(data.actorUid)
+        && data.actorEmail is string
+        && data.actorEmail.size() >= 3
+        && data.actorEmail.size() <= 254
+        && data.actorDisplayName is string
+        && data.actorDisplayName.size() >= 1
+        && data.actorDisplayName.size() <= 100
+        && data.actorProvider is string
+        && data.actorProvider in ['google.com', 'github.com']
+        && data.certId is string
+        && data.certId.size() >= 1
+        && data.certId.size() <= 80
+        && data.verdict is string
+        && data.verdict in ['tampered', 'forged', 'not_found']
+        && data.severity is string
+        && data.severity in ['CRITICAL', 'HIGH', 'MEDIUM']
+        && data.sourceModule is string
+        && data.sourceModule in ['verify', 'batch_audit', 'attack_sim']
+        && data.matchScore is number
+        && data.matchScore >= 0
+        && data.matchScore <= 100
+        && data.tamperedSectors is list
+        && data.tamperedSectors.size() <= 5
+        && data.tamperSummary is string
+        && data.tamperSummary.size() >= 1
+        && data.tamperSummary.size() <= 500
+        && (!('honeytokenCanaryId' in data) || (data.honeytokenCanaryId is string && data.honeytokenCanaryId.size() <= 64))
+        && (!('originalIssuerOrg' in data) || (data.originalIssuerOrg is string && data.originalIssuerOrg.size() <= 120))
+        && (!('originalIssuerUid' in data) || (data.originalIssuerUid is string && data.originalIssuerUid.size() <= 128))
+        && data.status is string
+        && data.status in ['open', 'investigating', 'resolved', 'dismissed']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Validation Blueprint: UserControl
+    function isValidUserControl(data) {
+      return data.keys().hasAll([
+          'uid',
+          'suspended',
+          'reason',
+          'flaggedCount',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'suspended',
+          'reason',
+          'flaggedCount',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.suspended is bool
+        && data.reason is string
+        && data.reason.size() <= 300
+        && data.flaggedCount is number
+        && data.flaggedCount >= 0
+        && data.flaggedCount <= 10000
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 3
+        && data.updatedBy.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profiles — Strict PII Isolation (Owner or Verified Admin only)
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
-      allow list: if false;
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
 
       allow create: if isSignedIn()
         && isValidId(userId)
@@ -100,6 +264,108 @@ service cloud.firestore {
         );
 
       allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Issued Certificate Registry — Non-PII cryptographic receipt lookup + Admin/Issuer revocation
+    match /issued_certificates/{certDocId} {
+      allow get: if isVerifiedUser() && isValidId(certDocId);
+      allow list: if isAdmin() || (isVerifiedUser() && existing().issuerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(certDocId)
+        && isValidIssuedCertificate(incoming())
+        && incoming().issuerUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(certDocId)
+        && isValidIssuedCertificate(incoming())
+        && (isAdmin() || existing().issuerUid == request.auth.uid)
+        && incoming().issuerUid == existing().issuerUid
+        && incoming().certId == existing().certId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Revoke or Reinstate Certificate
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && (existing().status != 'revoked' || isAdmin())
+        );
+
+      allow delete: if isAdmin() && isValidId(certDocId);
+    }
+
+    // Real-Time Forensic Tamper & Forgery Alerts — Write-only for verified users (self-attributed), Read/Manage strictly Admin only
+    match /forensic_alerts/{alertId} {
+      allow get: if isAdmin() && isValidId(alertId);
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidForensicAlert(incoming())
+        && incoming().alertId == alertId
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().status == 'open'
+        && (!('adminNote' in incoming()) || incoming().adminNote == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(alertId)
+        && isValidForensicAlert(incoming())
+        && incoming().alertId == existing().alertId
+        && incoming().actorUid == existing().actorUid
+        && incoming().actorEmail == existing().actorEmail
+        && incoming().certId == existing().certId
+        && incoming().verdict == existing().verdict
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Admin Incident Triage
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'adminNote',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    // Admin User Access Controls (Suspension / Flagging) — Users can read own gate; strictly Admin-managed writes
+    match /user_controls/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidUserControl(incoming())
+        && incoming().uid == userId
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidUserControl(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Admin Suspend / Reinstate User
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'suspended',
+            'reason',
+            'flaggedCount',
+            'updatedBy',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
     }
   }
 }

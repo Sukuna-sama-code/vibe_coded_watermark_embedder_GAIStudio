@@ -47,6 +47,13 @@ import {
 import { SAMPLE_CERTIFICATE_URL } from '../assets/sampleAssets';
 import { CERTIFICATE_TEMPLATES, DEFAULT_CERTIFICATE_CONTENT } from '../engine/certificateTemplates';
 import { renderCertificateCanvas, embedForensicWatermarkOnCertificate } from '../engine/certificateRenderer';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  lookupIssuedCertificate,
+  reportForensicAlert,
+  sanitizeFirestoreId,
+  updateCertificateStatus,
+} from '../engine/forensicsAuditService';
 
 interface ForensicsVerifierProps {
   currentCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -65,6 +72,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   onNavigateToBatch,
   onOpenDefaultImage,
 }) => {
+  const { user } = useAuth();
   const [imageSrc, setImageSrc] = useState<string | null>(initialImageSrc || null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
@@ -84,6 +92,66 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   const showNotification = (msg: string) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 3800);
+  };
+
+  // Cross-check decoded certificate against Firestore registry and dispatch real-time Admin alerts on tamper/forgery
+  const enrichAndReportVerification = async (
+    verification: VerificationResult,
+    sourceModule: 'verify' | 'attack_sim'
+  ): Promise<VerificationResult> => {
+    let originalIssuerOrg = verification.payload?.issuer || '';
+    let originalIssuerUid = '';
+
+    if (verification.payload?.certId) {
+      const registryRecord = await lookupIssuedCertificate(verification.payload.certId);
+      if (registryRecord) {
+        originalIssuerOrg = registryRecord.issuerOrg || originalIssuerOrg;
+        originalIssuerUid = registryRecord.issuerUid || '';
+        if (registryRecord.status === 'revoked') {
+          verification.revoked = true;
+          verification.status = 'forged';
+          verification.forgeryDetected = true;
+          verification.forgeryType = 'Revoked Certificate Reuse Attempt';
+          verification.tamperDetails = `Certificate ${verification.payload.certId} was officially REVOKED in the MarkSecure registry by ${registryRecord.issuerOrg}.`;
+        }
+      }
+    }
+
+    if (
+      verification.status === 'tampered' ||
+      verification.status === 'forged' ||
+      verification.status === 'not_found' ||
+      verification.honeytokenTripped ||
+      verification.revoked
+    ) {
+      const verdict =
+        verification.status === 'authentic' ? 'tampered' : verification.status;
+      const summary =
+        verification.forgeryDetails ||
+        verification.honeytokenDetails ||
+        verification.tamperDetails ||
+        (verdict === 'not_found'
+          ? 'Uploaded document carries no valid MarkSecure cryptographic steganography payload (possible forged or stripped copy).'
+          : `Forensic integrity violation detected (${verdict}).`);
+
+      void reportForensicAlert({
+        user,
+        certId: verification.payload?.certId || 'UNVERIFIED',
+        verdict,
+        sourceModule,
+        matchScore: verification.matchScore ?? 0,
+        tamperedSectors: verification.tamperedSectors || [],
+        tamperSummary: summary,
+        honeytokenCanaryId: verification.honeytokenTripped
+          ? verification.payload?.honeytokenCanary || verification.attackerProfile?.sourceCanaryLeaked || 'CANARY-TRIPPED'
+          : '',
+        originalIssuerOrg,
+        originalIssuerUid,
+        threatLevel: verification.attackerProfile?.threatLevel,
+      });
+    }
+
+    return verification;
   };
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -132,8 +200,12 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
       ctx.drawImage(img, 0, 0);
       pristineBackupRef.current = { dataUrl: src, width: canvas.width, height: canvas.height };
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const verification = await decodeSteganography(imgData);
+      const rawVerification = await decodeSteganography(imgData);
+      const verification = await enrichAndReportVerification(rawVerification, 'verify');
       setResult(verification);
+      if (verification.revoked) {
+        setIsRevoked(true);
+      }
       if (verification.status === 'authentic') {
         soundEngine.playAuthenticTune2s();
       } else if (verification.status === 'tampered' || verification.status === 'forged' || verification.status === 'not_found') {
@@ -214,8 +286,12 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
         if (ctx) {
           ctx.drawImage(sourceCanvas, 0, 0);
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const verification = await decodeSteganography(imgData);
+          const rawVerification = await decodeSteganography(imgData);
+          const verification = await enrichAndReportVerification(rawVerification, 'verify');
           setResult(verification);
+          if (verification.revoked) {
+            setIsRevoked(true);
+          }
           if (verification.status === 'authentic') {
             soundEngine.playAuthenticTune2s();
           } else {
@@ -327,6 +403,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
 
     soundEngine.playForgeryAlarm5s();
     setResult(verification);
+    void enrichAndReportVerification(verification, 'attack_sim');
     setIsVerifying(false);
   };
 
@@ -371,6 +448,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
 
     soundEngine.playForgeryAlarm5s();
     setResult(verification);
+    void enrichAndReportVerification(verification, 'attack_sim');
     setIsVerifying(false);
   };
 
@@ -431,6 +509,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
 
     soundEngine.playForgeryAlarm5s();
     setResult(verification);
+    void enrichAndReportVerification(verification, 'attack_sim');
     setIsVerifying(false);
   };
 
@@ -473,6 +552,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
 
     soundEngine.playForgeryAlarm5s();
     setResult(verification);
+    void enrichAndReportVerification(verification, 'attack_sim');
     setIsVerifying(false);
   };
 
@@ -539,6 +619,7 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
 
     soundEngine.playForgeryAlarm5s();
     setResult(verification);
+    void enrichAndReportVerification(verification, 'attack_sim');
     setIsVerifying(false);
   };
 
@@ -546,6 +627,12 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   const handleRevokeCertificate = () => {
     setIsRevoked(true);
     setResult((prev) => (prev ? { ...prev, revoked: true } : null));
+    if (result?.payload?.certId) {
+      const certDocId = sanitizeFirestoreId(result.payload.certId, 'cert');
+      updateCertificateStatus(certDocId, 'revoked').catch(() => {
+        // Ignore if certificate was a local demo not registered in Firestore
+      });
+    }
     showNotification('🔒 Certificate officially flagged as REVOKED / VOID in registry');
   };
 

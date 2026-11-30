@@ -22,6 +22,10 @@ import {
   OperationType,
   handleFirestoreError,
 } from '../firebase';
+import {
+  isAdminUser,
+  subscribeToOwnUserControl,
+} from '../engine/forensicsAuditService';
 
 export type AuthProviderId = 'google.com' | 'github.com';
 
@@ -47,6 +51,9 @@ export interface AuthErrorDetail {
 interface AuthContextValue {
   user: User | null;
   profile: UserProfileData | null;
+  isAdmin: boolean;
+  isSuspended: boolean;
+  suspensionReason: string;
   authReady: boolean;
   authBusy: AuthProviderId | null;
   authError: AuthErrorDetail | null;
@@ -142,10 +149,13 @@ const mapAuthError = (err: unknown, provider: AuthProviderId): AuthErrorDetail =
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfileData | null>(null);
+  const [isSuspended, setIsSuspended] = useState<boolean>(false);
+  const [suspensionReason, setSuspensionReason] = useState<string>('');
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authBusy, setAuthBusy] = useState<AuthProviderId | null>(null);
   const [authError, setAuthError] = useState<AuthErrorDetail | null>(null);
 
+  const isAdmin = isAdminUser(user);
   const firebaseProjectId = firebaseProjectConfig.projectId;
   const firebaseAuthCallbackUrl = `https://${firebaseProjectConfig.authDomain}/__/auth/handler`;
 
@@ -169,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const safeOrg = sanitizeString(options?.organization, 120);
       const safeGradient = sanitizeString(options?.preferredGradientId, 64);
 
-      // Build immediate in-memory profile so UI updates without delay
+      // Build immediate in-memory profile so UI updates without delay (even before Firestore resolves)
       const fallbackProfile: UserProfileData = {
         uid: firebaseUser.uid,
         displayName: safeDisplayName,
@@ -179,10 +189,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         organization: safeOrg,
         preferredGradientId: safeGradient,
       };
+      setProfile((prev) => ({
+        ...fallbackProfile,
+        organization: safeOrg || prev?.organization || '',
+        preferredGradientId: safeGradient || prev?.preferredGradientId || '',
+      }));
 
       // Firestore rules enforce email_verified == true and valid email matching auth token
       if (!firebaseUser.emailVerified || !safeEmail) {
-        setProfile(fallbackProfile);
         return;
       }
 
@@ -274,6 +288,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => unsubscribe();
   }, [syncUserProfile]);
+
+  // Listen to admin-managed /user_controls/{uid} so suspended accounts are gated immediately
+  useEffect(() => {
+    if (!user || !user.emailVerified || isAdminUser(user)) {
+      setIsSuspended(false);
+      setSuspensionReason('');
+      return;
+    }
+    const unsub = subscribeToOwnUserControl(user.uid, (control) => {
+      if (control?.suspended) {
+        setIsSuspended(true);
+        setSuspensionReason(
+          control.reason ||
+            'Your account has been suspended by the MarkSecure Studio administrator due to detected certificate tampering or policy violation.'
+        );
+      } else {
+        setIsSuspended(false);
+        setSuspensionReason('');
+      }
+    });
+    return () => unsub();
+  }, [user]);
 
   const signInWithGoogle = useCallback(
     async (options?: { organization?: string; preferredGradientId?: string }) => {
@@ -368,6 +404,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         profile,
+        isAdmin,
+        isSuspended,
+        suspensionReason,
         authReady,
         authBusy,
         authError,

@@ -67,7 +67,7 @@ interface ControlPanelProps {
   onChangeActiveTab?: (tab: ControlPanelTab) => void;
 }
 
-export const ControlPanel: React.FC<ControlPanelProps> = ({
+export const ControlPanel: React.FC<ControlPanelProps> = React.memo(({
   side = 'right',
   watermarkType,
   onChangeWatermarkType,
@@ -160,7 +160,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     return (
       <aside
         aria-label="Text, Logo, and Presets Studio Controls"
-        className="w-full lg:w-[295px] xl:w-[335px] border-b lg:border-b-0 lg:border-r bg-[#140812]/70 backdrop-blur-2xl flex flex-col lg:h-full shrink-0 select-none overflow-hidden transition-colors duration-500"
+        className="w-full lg:w-[295px] xl:w-[335px] border-b lg:border-b-0 lg:border-r bg-[#130711]/92 flex flex-col lg:h-full shrink-0 select-none overflow-hidden transition-colors duration-300"
         style={{ borderColor: `${activeGradient.primaryColor}30` }}
       >
         <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs text-neutral-300">
@@ -170,7 +170,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               sectionRefs.current.text = el;
             }}
             id="studio-section-text"
-            className="rounded-2xl border bg-black/45 backdrop-blur-xl overflow-hidden transition-all"
+            className="rounded-2xl border bg-[#0e050d]/90 overflow-hidden transition-colors"
             style={cardHighlightStyle('text')}
           >
             <button
@@ -428,7 +428,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               sectionRefs.current.logo = el;
             }}
             id="studio-section-logo"
-            className="rounded-2xl border bg-black/45 backdrop-blur-xl overflow-hidden transition-all"
+            className="rounded-2xl border bg-[#0e050d]/90 overflow-hidden transition-colors"
             style={cardHighlightStyle('logo')}
           >
             <button
@@ -540,7 +540,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               sectionRefs.current.presets = el;
             }}
             id="studio-section-presets"
-            className="rounded-2xl border bg-black/45 backdrop-blur-xl overflow-hidden transition-all"
+            className="rounded-2xl border bg-[#0e050d]/90 overflow-hidden transition-colors"
             style={cardHighlightStyle('presets')}
           >
             <button
@@ -626,7 +626,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   return (
     <aside
       aria-label="Layout and Forensics Security Studio Controls"
-      className="w-full lg:w-[295px] xl:w-[335px] border-t lg:border-t-0 lg:border-l bg-[#140812]/70 backdrop-blur-2xl flex flex-col lg:h-full shrink-0 select-none overflow-hidden transition-colors duration-500"
+      className="w-full lg:w-[295px] xl:w-[335px] border-t lg:border-t-0 lg:border-l bg-[#130711]/92 flex flex-col lg:h-full shrink-0 select-none overflow-hidden transition-colors duration-300"
       style={{ borderColor: `${activeGradient.primaryColor}30` }}
     >
       <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs text-neutral-300">
@@ -636,7 +636,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             sectionRefs.current.position = el;
           }}
           id="studio-section-position"
-          className="rounded-2xl border bg-black/45 backdrop-blur-xl overflow-hidden transition-all"
+          className="rounded-2xl border bg-[#0e050d]/90 overflow-hidden transition-colors"
           style={cardHighlightStyle('position')}
         >
           <button
@@ -806,7 +806,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               {/* Content-Aware & Anti-Inpainting Placement */}
               <div
-                className="p-3 rounded-xl border space-y-2.5 shadow-lg transition-colors duration-300 backdrop-blur-md"
+                className="p-3 rounded-xl border space-y-2.5 shadow-lg transition-colors duration-200"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.primaryColor}14 0%, #130612 100%)`,
                   borderColor: `${activeGradient.primaryColor}35`,
@@ -884,7 +884,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             sectionRefs.current.forensics = el;
           }}
           id="studio-section-forensics"
-          className="rounded-2xl border bg-black/45 backdrop-blur-xl overflow-hidden transition-all"
+          className="rounded-2xl border bg-[#0e050d]/90 overflow-hidden transition-colors"
           style={cardHighlightStyle('forensics')}
         >
           <button
@@ -909,7 +909,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <div className="p-3.5 space-y-3.5">
               {/* Hot-Stamped Metallic Foil Simulation */}
               <div
-                className="p-3 rounded-xl border space-y-2.5 shadow-lg transition-colors duration-300 backdrop-blur-md"
+                className="p-3 rounded-xl border space-y-2.5 shadow-lg transition-colors duration-200"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.primaryColor}16 0%, #150714 100%)`,
                   borderColor: `${activeGradient.primaryColor}38`,
@@ -1043,7 +1043,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               {/* Anti-Remover Armor */}
               <div
-                className="p-3 rounded-xl border space-y-2 backdrop-blur-md transition-colors"
+                className="p-3 rounded-xl border space-y-2 transition-colors"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.secondaryColor}14 0%, #130612 100%)`,
                   borderColor: `${activeGradient.secondaryColor}35`,
@@ -1152,7 +1152,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               {/* Dual-Layer Anti-AI Poisoning */}
               <div
-                className="p-3 rounded-xl border space-y-2 backdrop-blur-md"
+                className="p-3 rounded-xl border space-y-2"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.primaryColor}16 0%, #140713 100%)`,
                   borderColor: `${activeGradient.primaryColor}38`,
@@ -1217,7 +1217,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               {/* Honeytokens & Canaries */}
               <div
-                className="p-3 rounded-xl border space-y-2 backdrop-blur-md"
+                className="p-3 rounded-xl border space-y-2"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.secondaryColor}15 0%, #140713 100%)`,
                   borderColor: `${activeGradient.secondaryColor}38`,
@@ -1267,7 +1267,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               {/* C2PA Content Credentials */}
               <div
-                className="p-3 rounded-xl border space-y-2 backdrop-blur-md"
+                className="p-3 rounded-xl border space-y-2"
                 style={{
                   background: `linear-gradient(135deg, ${activeGradient.primaryColor}16 0%, #140713 100%)`,
                   borderColor: `${activeGradient.primaryColor}38`,
@@ -1337,4 +1337,4 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       </div>
     </aside>
   );
-};
+});

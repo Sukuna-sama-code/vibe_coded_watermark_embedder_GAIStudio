@@ -1,22 +1,18 @@
-# Security Specification — MarkSecure Studio Firestore Rules
+# MarkSecure Studio — Firestore Security Specification
 
-## 1. Data Invariants
-1. **Strict PII Ownership**: Every `/users/{userId}` document contains PII (`email`, `displayName`, `photoURL`) and may only be read (`get`), created, updated, or deleted by the authenticated owner whose `request.auth.uid == userId` and `request.auth.token.email_verified == true`.
-2. **No Directory Enumeration**: Listing `/users` (`allow list`) is strictly denied for all clients so user emails and UIDs cannot be scraped.
-3. **Identity & Temporal Integrity**: On creation, `uid == request.auth.uid == userId`, `createdAt == request.time`, and `updatedAt == request.time`. On update, `uid` and `createdAt` are strictly immutable and `updatedAt == request.time`.
-4. **Strict Schema Enforcement**: Only fields declared in `firebase-blueprint.json` are permitted (`hasAll` + `hasOnly` on create; `affectedKeys().hasOnly(...)` on update). Every string field enforces `.size()` limits and regex patterns verbatim from `firebase-blueprint.json`.
-5. **No Privilege Escalation**: No client-writable `role`, `isAdmin`, or shadow fields are accepted.
+## Collections & Access Matrix
 
-## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return PERMISSION_DENIED)
-1. **Unauthenticated Read**: Anonymous client calls `get(/users/user_a)`.
-2. **Cross-User PII Read**: Authenticated `user_b` calls `get(/users/user_a)`.
-3. **Collection Scrape (`list`)**: Authenticated `user_a` calls `list(/users)`.
-4. **Unverified Email Spoofing**: User with `email_verified: false` attempts `create(/users/user_a)`.
-5. **Identity Spoofing on Create**: Authenticated `user_a` tries to create `/users/user_a` with `{ uid: "user_b", ... }`.
-6. **Document ID Poisoning**: Authenticated `user_a` tries to create `/users/../../evil$id` (fails `isValidId`).
-7. **Shadow Field Injection (Create)**: Create payload includes undocumented ghost field `isAdmin: true` or `role: "superadmin"`.
-8. **Shadow Field Injection (Update)**: Update payload includes ghost field `isVerified: true` alongside valid `displayName`.
-9. **Immutable Field Mutation**: Update attempts to change `createdAt` or `uid`.
-10. **Client Timestamp Forgery**: Create or update submits a forged client timestamp instead of `request.time`.
-11. **Value & Size Poisoning**: Update sets `organization` to a 5,000-character string (exceeds `maxLength: 120`) or invalid type (`12345`).
-12. **Invalid Provider Enum**: Create or update sets `provider: "custom-hack"` outside `["google.com", "github.com"]`.
+| Collection | Create | Get | List | Update | Delete |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/users/{userId}` | Verified Owner (`uid == auth.uid`, `email == auth.token.email`, server timestamps) | Verified Owner OR Verified Admin | Verified Admin only | Verified Owner only (immutable `uid`, `createdAt`; strict field allowlist) | Verified Owner only |
+| `/issued_certificates/{certDocId}` | Verified User (`issuerUid == auth.uid`, `status == 'active'`, server timestamps) | Any Verified User (non-PII verification cross-check) | Verified Admin OR Owning Issuer (`issuerUid == auth.uid`) | Verified Admin OR Owning Issuer (`status`, `updatedAt` only; once `revoked`, only Admin can reinstate) | Verified Admin only |
+| `/forensic_alerts/{alertId}` | Verified User (self-attributed: `actorUid == auth.uid`, `actorEmail == auth.token.email`, `status == 'open'`) | Verified Admin only | Verified Admin only | Verified Admin only (`status`, `adminNote`, `updatedAt` only; immutable actor & verdict fields) | Verified Admin only |
+| `/user_controls/{userId}` | Verified Admin only | Verified Owner (read own suspension status) OR Verified Admin | Verified Admin only | Verified Admin only (`suspended`, `reason`, `flaggedCount`, `updatedBy`, `updatedAt` only) | Verified Admin only |
+
+## Security Invariants (Eight Pillars)
+1. **Default Deny**: Global `match /{document=**}` denies all unspecified paths.
+2. **Verified Admin Identity**: `isAdmin()` verifies both `request.auth.token.email_verified == true` and exact email match (`nsmxa45vikram@gmail.com`) without `get()`/`exists()` inside `allow list`.
+3. **Self-Attribution Anti-Spoofing**: Users reporting forensic alerts cannot spoof `actorUid` or `actorEmail` to blame another user; rules force `incoming().actorUid == request.auth.uid` and `incoming().actorEmail == request.auth.token.email`.
+4. **Privilege Escalation Prevention**: Suspension state lives in `/user_controls/{userId}` (not `/users/{userId}`), preventing suspended users from clearing their own suspension flag.
+5. **Terminal State Lock**: Once an issued certificate is `revoked`, a standard issuer cannot silently reactivate it — only Admin can.
+6. **PII Isolation**: `/forensic_alerts` (containing `actorEmail`) and `/users` listings are strictly inaccessible to non-admin accounts. `/issued_certificates` omits personal email addresses entirely.

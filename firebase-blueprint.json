@@ -58,6 +58,271 @@
         }
       },
       "required": ["uid", "displayName", "email", "provider", "createdAt", "updatedAt"]
+    },
+    "IssuedCertificate": {
+      "title": "IssuedCertificate",
+      "description": "Cryptographic issuance receipt recorded when an authenticated issuer exports a protected certificate or watermarked asset.",
+      "type": "object",
+      "properties": {
+        "certId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Certificate or asset identifier embedded in the steganographic payload."
+        },
+        "issuerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the issuing user."
+        },
+        "issuerOrg": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Issuing authority or organization name."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Recipient or asset title bound to the certificate."
+        },
+        "sha256Digest": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional SHA-256 fingerprint of the exported canvas or manifest."
+        },
+        "honeytokenCanaryId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional honeytoken canary tripwire identifier embedded in the asset."
+        },
+        "securityLevel": {
+          "type": "string",
+          "enum": ["standard", "tamper-evident", "high-forensic", "military-immune"],
+          "maxLength": 32,
+          "description": "Configured forensic protection tier."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["png", "webp", "avif", "jpeg", "batch_zip"],
+          "maxLength": 16,
+          "description": "Export codec format."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"],
+          "maxLength": 16,
+          "description": "Lifecycle status of the issued credential."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of issuance."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status change."
+        }
+      },
+      "required": [
+        "certId",
+        "issuerUid",
+        "issuerOrg",
+        "recipientName",
+        "securityLevel",
+        "format",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForensicAlert": {
+      "title": "ForensicAlert",
+      "description": "Real-time tamper, forgery, or honeytoken tripwire alert reported to the Admin Security Monitor.",
+      "type": "object",
+      "properties": {
+        "alertId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique alert identifier matching the document ID."
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID whose session submitted or triggered the forged/tampered file."
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified email of the user session that triggered the alert."
+        },
+        "actorDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the actor."
+        },
+        "actorProvider": {
+          "type": "string",
+          "enum": ["google.com", "github.com"],
+          "maxLength": 32,
+          "description": "Authentication provider of the actor."
+        },
+        "certId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Certificate ID extracted from the scanned file (or UNVERIFIED)."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["tampered", "forged", "not_found"],
+          "maxLength": 16,
+          "description": "Forensic verification verdict."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM"],
+          "maxLength": 16,
+          "description": "Computed severity tier for admin triage."
+        },
+        "sourceModule": {
+          "type": "string",
+          "enum": ["verify", "batch_audit", "attack_sim"],
+          "maxLength": 24,
+          "description": "Studio module where the tamper/forgery was detected."
+        },
+        "matchScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percentage integrity match score (0 to 100)."
+        },
+        "tamperedSectors": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 5,
+          "description": "List of compromised spatial steganography sector indices (0-4)."
+        },
+        "tamperSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Human-readable forensic explanation of the tamper or forgery event."
+        },
+        "honeytokenCanaryId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional tripped honeytoken canary identifier."
+        },
+        "originalIssuerOrg": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Original issuing organization cross-checked from the certificate payload or registry."
+        },
+        "originalIssuerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Original issuer UID if matched in /issued_certificates."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "investigating", "resolved", "dismissed"],
+          "maxLength": 16,
+          "description": "Admin triage workflow status."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional investigation note recorded by the admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the alert was generated."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last triage update."
+        }
+      },
+      "required": [
+        "alertId",
+        "actorUid",
+        "actorEmail",
+        "actorDisplayName",
+        "actorProvider",
+        "certId",
+        "verdict",
+        "severity",
+        "sourceModule",
+        "matchScore",
+        "tamperedSectors",
+        "tamperSummary",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserControl": {
+      "title": "UserControl",
+      "description": "Admin-managed account access control record used to suspend or reinstate flagged accounts.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target user UID matching the document ID."
+        },
+        "suspended": {
+          "type": "boolean",
+          "description": "Whether the account is currently suspended from using MarkSecure Studio."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Admin-provided reason for suspension or flagging."
+        },
+        "flaggedCount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Number of forgery/tamper incidents attributed to this user."
+        },
+        "updatedBy": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified admin email that last updated this control record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the control record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the control record was last updated."
+        }
+      },
+      "required": ["uid", "suspended", "reason", "flaggedCount", "updatedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -65,7 +330,25 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "Private user account profiles and synced studio preferences, strictly isolated to the owning authenticated user."
+      "description": "Private user account profiles and synced studio preferences, readable by the owning user or the verified system admin."
+    },
+    "/issued_certificates/{certDocId}": {
+      "schema": {
+        "$ref": "#/entities/IssuedCertificate"
+      },
+      "description": "Cryptographic certificate issuance registry without personal PII, allowing verified lookups for forgery/revocation detection."
+    },
+    "/forensic_alerts/{alertId}": {
+      "schema": {
+        "$ref": "#/entities/ForensicAlert"
+      },
+      "description": "Real-time tamper and forgery incident alerts. Verified users may only create alerts bound to their own auth identity; reading, updating, and deleting are strictly restricted to the verified admin."
+    },
+    "/user_controls/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserControl"
+      },
+      "description": "Admin-controlled account suspension and flagging records. Users can only read their own suspension gate; only the verified admin can create, list, update, or delete."
     }
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { WebGradient, WEB_GRADIENTS, saveWebGradient } from '../engine/webGradients';
 import {
   Palette,
@@ -8,32 +8,114 @@ import {
   ExternalLink,
   Search,
   Sparkles,
-  Sliders,
   RotateCcw,
   Heart,
+  Shuffle,
+  Play,
+  Pause,
+  Clock,
 } from 'lucide-react';
+
+const MIN_INTERVAL_SEC = 5;
+const MAX_INTERVAL_SEC = 3600; // 1 hour max threshold
+
+const PRESET_INTERVALS: Array<{ label: string; seconds: number }> = [
+  { label: '10s', seconds: 10 },
+  { label: '30s', seconds: 30 },
+  { label: '1m', seconds: 60 },
+  { label: '5m', seconds: 300 },
+  { label: '15m', seconds: 900 },
+  { label: '30m', seconds: 1800 },
+  { label: '1h', seconds: 3600 },
+];
+
+function formatIntervalLabel(totalSeconds: number): string {
+  const clamped = Math.max(MIN_INTERVAL_SEC, Math.min(MAX_INTERVAL_SEC, Math.round(totalSeconds)));
+  if (clamped >= 3600) return '1h';
+  if (clamped >= 60) {
+    const mins = Math.floor(clamped / 60);
+    const secs = clamped % 60;
+    return secs === 0 ? `${mins}m` : `${mins}m ${secs}s`;
+  }
+  return `${clamped}s`;
+}
 
 interface AtmospherePaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
   activeGradient: WebGradient;
+  savedDefaultGradient?: WebGradient;
   onSelectGradient: (gradient: WebGradient) => void;
   atmosphere: 'radiant' | 'velvet' | 'sunset';
   onSelectAtmosphere: (mode: 'radiant' | 'velvet' | 'sunset') => void;
+  autoCyclePalette?: boolean;
+  onToggleAutoCycle?: (enabled: boolean) => void;
+  autoCycleIntervalSec?: number;
+  onChangeAutoCycleInterval?: (seconds: number) => void;
+  onCycleRandomNow?: () => void;
 }
 
 export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
   isOpen,
   onClose,
   activeGradient,
+  savedDefaultGradient,
   onSelectGradient,
   atmosphere,
   onSelectAtmosphere,
+  autoCyclePalette = false,
+  onToggleAutoCycle,
+  autoCycleIntervalSec = 10,
+  onChangeAutoCycleInterval,
+  onCycleRandomNow,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showCredits, setShowCredits] = useState<boolean>(false);
+
+  // Custom timer input state (supports seconds or minutes, strictly capped at 1 hr = 3600s)
+  const [customUnit, setCustomUnit] = useState<'sec' | 'min'>(() =>
+    autoCycleIntervalSec >= 60 && autoCycleIntervalSec % 60 === 0 ? 'min' : 'sec'
+  );
+  const [customValue, setCustomValue] = useState<string>(() =>
+    autoCycleIntervalSec >= 60 && autoCycleIntervalSec % 60 === 0
+      ? String(autoCycleIntervalSec / 60)
+      : String(autoCycleIntervalSec)
+  );
+  const [clampNotice, setClampNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (autoCycleIntervalSec >= 60 && autoCycleIntervalSec % 60 === 0) {
+      setCustomUnit('min');
+      setCustomValue(String(autoCycleIntervalSec / 60));
+    } else {
+      setCustomUnit('sec');
+      setCustomValue(String(autoCycleIntervalSec));
+    }
+  }, [autoCycleIntervalSec]);
+
+  const applyCustomInterval = (rawStr: string, unit: 'sec' | 'min') => {
+    if (!onChangeAutoCycleInterval) return;
+    const parsed = Number(rawStr);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setClampNotice('Enter a valid time between 5s and 1 hr (60 min).');
+      return;
+    }
+    const rawSec = unit === 'min' ? Math.round(parsed * 60) : Math.round(parsed);
+    let notice: string | null = null;
+    if (rawSec > MAX_INTERVAL_SEC) {
+      notice = 'Capped at maximum 1 hr (60 min / 3600s) threshold.';
+    } else if (rawSec < MIN_INTERVAL_SEC) {
+      notice = 'Minimum cycle interval is 5 seconds.';
+    }
+    const clamped = Math.max(MIN_INTERVAL_SEC, Math.min(MAX_INTERVAL_SEC, rawSec));
+    onChangeAutoCycleInterval(clamped);
+    setClampNotice(notice);
+    if (notice) {
+      window.setTimeout(() => setClampNotice(null), 3000);
+    }
+  };
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -69,7 +151,9 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
   };
 
   const handleResetToDefault = () => {
-    const youngPassion = WEB_GRADIENTS[0];
+    const youngPassion =
+      WEB_GRADIENTS.find((g) => g.id === 'young_passion') || WEB_GRADIENTS[4];
+    onToggleAutoCycle?.(false);
     onSelectGradient(youngPassion);
     saveWebGradient(youngPassion);
     onSelectAtmosphere('radiant');
@@ -78,7 +162,7 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 animate-in fade-in duration-150">
       <div
         className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-[#140812] border border-[#cf556c]/30 shadow-2xl overflow-hidden relative"
         style={{
@@ -91,7 +175,7 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
           style={{ backgroundImage: activeGradient.css }}
         />
 
-        <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#1a0a16]/80 backdrop-blur-md">
+        <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between shrink-0 bg-[#1a0a16]">
           <div className="flex items-center gap-3">
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg border border-white/20"
@@ -128,7 +212,7 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-neutral-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 rounded-lg border border-rose-500/30 transition-all cursor-pointer shadow-xs"
               title="View Credits & References for WebGradients and Coolors"
             >
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 animate-pulse" />
+              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
               <span className="font-medium text-rose-200">Credits & References</span>
             </button>
 
@@ -226,8 +310,215 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
           </div>
         )}
 
-        {/* Atmosphere Intensity Modes & Search Controls */}
+        {/* Atmosphere Intensity Modes, Live Auto-Cycle & Search Controls */}
         <div className="p-4 sm:px-6 border-b border-white/10 bg-[#170914]/60 space-y-3 shrink-0">
+          {/* Live Continuous Random Color Palette Toggle Card */}
+          {onToggleAutoCycle && (
+            <div
+              className={`rounded-xl border px-3.5 py-3 flex flex-col gap-3 transition-colors ${
+                autoCyclePalette
+                  ? 'bg-white/[0.08] border-white/30 shadow-md'
+                  : 'bg-[#10050d]/95 border-white/12'
+              }`}
+              style={
+                autoCyclePalette
+                  ? { borderColor: `${activeGradient.primaryColor}88` }
+                  : undefined
+              }
+            >
+              {/* Row 1: Title, Status, Next & Primary Toggle */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-white/20"
+                    style={{
+                      backgroundImage: autoCyclePalette ? activeGradient.css : undefined,
+                      backgroundColor: autoCyclePalette ? undefined : 'rgba(255,255,255,0.06)',
+                    }}
+                  >
+                    <Shuffle className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-white">
+                        Live Auto-Cycle Color Palette
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                          autoCyclePalette
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                            : 'bg-white/10 text-neutral-400 border border-white/10'
+                        }`}
+                      >
+                        {autoCyclePalette
+                          ? `LIVE · EVERY ${formatIntervalLabel(autoCycleIntervalSec)}`
+                          : `OFF · INTERVAL ${formatIntervalLabel(autoCycleIntervalSec)}`}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
+                      {autoCyclePalette ? (
+                        <>
+                          Continuously transitioning across random palettes. Toggle OFF to return to your saved default{' '}
+                          <strong className="text-neutral-200">
+                            {savedDefaultGradient?.name || 'Young Passion'}
+                          </strong>
+                          , or click any palette below to lock it as your default.
+                        </>
+                      ) : (
+                        <>
+                          Toggle ON to continuously shift the app background to a random color palette on your chosen timer (5s up to 1 hr max) without changing your saved default.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                  {autoCyclePalette && onCycleRandomNow && (
+                    <button
+                      type="button"
+                      onClick={onCycleRandomNow}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      title="Jump immediately to another random color palette"
+                    >
+                      <Shuffle className="w-3.5 h-3.5" />
+                      <span>Next</span>
+                    </button>
+                  )}
+
+                  {/* Primary ON / OFF Toggle Button */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={autoCyclePalette}
+                    onClick={() => onToggleAutoCycle(!autoCyclePalette)}
+                    style={autoCyclePalette ? { backgroundImage: activeGradient.css } : undefined}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border whitespace-nowrap ${
+                      autoCyclePalette
+                        ? 'text-white border-white/30 shadow-md'
+                        : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                    }`}
+                  >
+                    {autoCyclePalette ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5" />
+                        <span>Stop Live Cycle</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Start Live Cycle</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Quick Presets + Custom User-Defined Interval (Max 1 hr = 60 min / 3600s) */}
+              {onChangeAutoCycleInterval && (
+                <div className="pt-2.5 border-t border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  {/* Quick Interval Presets */}
+                  <div className="flex flex-wrap items-center gap-1 bg-black/50 p-1 rounded-lg border border-white/10">
+                    <span className="text-[10px] text-neutral-400 px-1.5 font-medium flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-neutral-400" />
+                      <span>Presets:</span>
+                    </span>
+                    {PRESET_INTERVALS.map((preset) => (
+                      <button
+                        key={preset.seconds}
+                        type="button"
+                        onClick={() => {
+                          setClampNotice(null);
+                          onChangeAutoCycleInterval(preset.seconds);
+                        }}
+                        className={`px-2 py-0.5 text-[11px] font-mono rounded-md transition-colors cursor-pointer ${
+                          autoCycleIntervalSec === preset.seconds
+                            ? 'bg-white/25 text-white font-bold'
+                            : 'text-neutral-400 hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom User-Defined Timer Input (strictly capped at 1 hr) */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      applyCustomInterval(customValue, customUnit);
+                    }}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <span className="text-[10px] text-neutral-400 font-medium">Custom:</span>
+                    <input
+                      type="number"
+                      min={customUnit === 'min' ? 1 : MIN_INTERVAL_SEC}
+                      max={customUnit === 'min' ? 60 : MAX_INTERVAL_SEC}
+                      step={1}
+                      value={customValue}
+                      onChange={(e) => setCustomValue(e.target.value)}
+                      onBlur={() => applyCustomInterval(customValue, customUnit)}
+                      aria-label="Custom palette change interval"
+                      className="w-16 bg-black/60 border border-white/15 focus:border-white/40 rounded-lg px-2 py-1 text-[11px] font-mono text-white text-center focus:outline-none"
+                    />
+                    <div className="flex items-center bg-black/60 border border-white/15 rounded-lg p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (customUnit === 'sec') return;
+                          const mins = Number(customValue);
+                          const nextVal = Number.isFinite(mins) && mins > 0 ? Math.min(MAX_INTERVAL_SEC, Math.round(mins * 60)) : autoCycleIntervalSec;
+                          setCustomUnit('sec');
+                          setCustomValue(String(nextVal));
+                        }}
+                        className={`px-2 py-0.5 text-[10px] font-mono rounded transition-colors cursor-pointer ${
+                          customUnit === 'sec'
+                            ? 'bg-white/20 text-white font-semibold'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        sec
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (customUnit === 'min') return;
+                          const secs = Number(customValue);
+                          const nextMins = Number.isFinite(secs) && secs > 0 ? Math.max(1, Math.min(60, Math.round(secs / 60))) : Math.max(1, Math.round(autoCycleIntervalSec / 60));
+                          setCustomUnit('min');
+                          setCustomValue(String(nextMins));
+                        }}
+                        className={`px-2 py-0.5 text-[10px] font-mono rounded transition-colors cursor-pointer ${
+                          customUnit === 'min'
+                            ? 'bg-white/20 text-white font-semibold'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        min
+                      </button>
+                    </div>
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                    >
+                      Set
+                    </button>
+                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">
+                      Max: 1 hr
+                    </span>
+                  </form>
+                </div>
+              )}
+
+              {clampNotice && (
+                <div className="text-[11px] text-amber-300 font-medium">
+                  {clampNotice}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             {/* Search Input */}
             <div className="relative flex-1">
@@ -303,22 +594,22 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
               <div
                 key={g.id}
                 onClick={() => handleSelect(g)}
-                className={`group relative rounded-xl border p-3 flex flex-col transition-all cursor-pointer ${
+                className={`cv-auto group relative rounded-xl border p-3 flex flex-col transition-colors cursor-pointer ${
                   isActive
                     ? 'border-white/60 bg-white/10 shadow-xl ring-2 ring-[#ff8177]/40'
-                    : 'border-white/10 bg-[#160913]/70 hover:border-white/30 hover:bg-white/5'
+                    : 'border-white/10 bg-[#160913]/85 hover:border-white/30 hover:bg-white/5'
                 }`}
               >
                 {/* Visual Swatch Preview Box */}
                 <div
-                  className="h-24 w-full rounded-lg relative overflow-hidden shadow-inner flex items-end p-2 transition-transform duration-300 group-hover:scale-[1.01]"
+                  className="h-24 w-full rounded-lg relative overflow-hidden shadow-inner flex items-end p-2 transition-transform duration-200 group-hover:scale-[1.01]"
                   style={{ backgroundImage: g.css }}
                 >
                   {/* Subtle glass reflection overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-white/10" />
 
                   {/* Number Badge */}
-                  <span className="relative z-10 text-[10px] font-mono font-bold bg-black/60 text-white/90 px-2 py-0.5 rounded backdrop-blur-md border border-white/15">
+                  <span className="relative z-10 text-[10px] font-mono font-bold bg-black/75 text-white/95 px-2 py-0.5 rounded border border-white/15">
                     #{g.number}
                   </span>
 
@@ -402,7 +693,7 @@ export const AtmospherePaletteModal: React.FC<AtmospherePaletteModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-all cursor-pointer"
               title="View design credits for WebGradients and Coolors"
             >
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 animate-pulse" />
+              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
               <span>Credits & References</span>
             </button>
 

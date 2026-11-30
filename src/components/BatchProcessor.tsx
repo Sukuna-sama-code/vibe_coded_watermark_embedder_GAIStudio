@@ -53,6 +53,8 @@ import { DEFAULT_IMAGE_SAMPLES, DEFAULT_4K_SAMPLES } from '../assets/defaultImag
 import { generateProceduralPhotograph } from '../engine/sampleGenerators';
 import { soundEngine } from '../engine/soundEngine';
 import { BatchCsvRecord } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+import { reportForensicAlert } from '../engine/forensicsAuditService';
 
 
 interface BatchProcessorProps {
@@ -143,6 +145,7 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
   initialEngineTab = 'scholarship_audit',
   onEngineTabChange,
 }) => {
+  const { user } = useAuth();
   const [internalEngineTab, setInternalEngineTab] = useState<BatchEngineTab>(initialEngineTab);
   useEffect(() => {
     if (initialEngineTab) {
@@ -317,6 +320,27 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
       setAuditItems((prev) =>
         prev.map((item) => (item.id === current.id ? completedItem : item))
       );
+
+      // Report tampered or forged scholarship certificates to the Real-Time Admin Monitor
+      if (res.status === 'tampered' || res.status === 'forged' || res.honeytokenTripped) {
+        void reportForensicAlert({
+          user,
+          certId: res.payload?.certId || 'UNVERIFIED',
+          verdict: res.status === 'authentic' ? 'tampered' : res.status,
+          sourceModule: 'batch_audit',
+          matchScore: res.matchScore ?? 0,
+          tamperedSectors: res.tamperedSectors || [],
+          tamperSummary:
+            res.forgeryDetails ||
+            res.tamperDetails ||
+            `Batch audit flagged "${current.filename}" (${current.studentName}) as ${res.status.toUpperCase()}.`,
+          honeytokenCanaryId: res.honeytokenTripped
+            ? res.payload?.honeytokenCanary || 'CANARY-BATCH'
+            : '',
+          originalIssuerOrg: res.payload?.issuer || '',
+          threatLevel: res.attackerProfile?.threatLevel,
+        });
+      }
 
       const progressPercent = Math.round(((i + 1) / targetItems.length) * 100);
       setAuditProgress(progressPercent);

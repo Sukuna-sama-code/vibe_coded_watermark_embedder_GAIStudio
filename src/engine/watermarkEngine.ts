@@ -37,6 +37,20 @@ export interface RenderWatermarkOptions {
 const qrCache = new Map<string, HTMLImageElement>();
 // OffscreenCanvas cache for tiled watermark patterns
 const tiledOverlayCache = new Map<string, OffscreenCanvas | HTMLCanvasElement>();
+// In-memory SHA-256 reference cache so repeated redraws never re-hash unchanged cert IDs
+const hashRefCache = new Map<string, string>();
+
+async function getCachedHashRef(input: string): Promise<string> {
+  const existing = hashRefCache.get(input);
+  if (existing) return existing;
+  const computed = (await sha256String(input)).slice(0, 12);
+  if (hashRefCache.size > 64) {
+    const first = hashRefCache.keys().next().value;
+    if (first) hashRefCache.delete(first);
+  }
+  hashRefCache.set(input, computed);
+  return computed;
+}
 
 export async function getOrGenerateQRCode(data: string): Promise<HTMLImageElement> {
   if (qrCache.has(data)) {
@@ -146,7 +160,8 @@ export async function renderWatermarkOnCanvas(
     interactiveFastPass = false,
   } = options;
 
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  // Keep display canvas GPU hardware-accelerated (willReadFrequently forces software rasterization in Chrome)
+  const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   const width = canvas.width;
@@ -238,10 +253,10 @@ export async function renderWatermarkOnCanvas(
     );
 
     const c2paHashRef = forensics.enableC2paCredentials
-      ? (await sha256String(`C2PA-${forensics.certificateId}`)).slice(0, 12)
+      ? await getCachedHashRef(`C2PA-${forensics.certificateId}`)
       : undefined;
     const antiAiHashRef = forensics.enableAntiAiPoisoning
-      ? (await sha256String(`ANTI-AI-L-INF-${forensics.certificateId}`)).slice(0, 12)
+      ? await getCachedHashRef(`ANTI-AI-L-INF-${forensics.certificateId}`)
       : undefined;
 
     const payload = {

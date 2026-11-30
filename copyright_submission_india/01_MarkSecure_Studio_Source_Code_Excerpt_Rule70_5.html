@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkSecure Studio — Rule 70(5) Source Code Excerpt (First 10 &amp; Last 10 Pages)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #e5e7eb;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #111827;
+      color: #f9fafb;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #374151;
+      font-size: 13px;
+    }
+    .toolbar button {
+      background: #db2777;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #be185d; }
+    .a4-page {
+      width: 210mm;
+      min-height: 277mm;
+      margin: 14px auto;
+      background: #ffffff;
+      padding: 8mm 10mm;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+    }
+    .a4-page:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px solid #111827;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .work-title {
+      font-size: 10.5pt;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .work-sub {
+      font-size: 7.5pt;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+    .head-right {
+      text-align: right;
+      font-size: 7.5pt;
+      color: #374151;
+      line-height: 1.35;
+    }
+    .code-body {
+      flex: 1;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+      font-size: 7.2pt;
+      line-height: 1.32;
+    }
+    .file-banner {
+      background: #f3f4f6;
+      border-left: 3px solid #111827;
+      padding: 2px 6px;
+      margin: 4px 0 2px 0;
+      font-weight: 700;
+      font-size: 7.3pt;
+      color: #111827;
+    }
+    .code-line {
+      display: flex;
+      white-space: pre;
+    }
+    .ln {
+      width: 34px;
+      text-align: right;
+      padding-right: 8px;
+      color: #9ca3af;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .src {
+      color: #111827;
+      white-space: pre;
+    }
+    .page-foot {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #d1d5db;
+      padding-top: 4px;
+      margin-top: 6px;
+      font-size: 7.2pt;
+      color: #4b5563;
+    }
+    @media print {
+      body { background: #ffffff; }
+      .no-print { display: none !important; }
+      .a4-page {
+        width: auto;
+        min-height: 274mm;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div>
+      <strong>MarkSecure Studio — India Copyright Office Rule 70(5) Excerpt</strong>
+      <span style="opacity:0.75; margin-left:8px;">(20 A4 Pages: First 10 + Last 10 of 546 total codebase pages across 45 original files)</span>
+    </div>
+    <button onclick="window.print()">Print / Save as PDF (A4)</button>
+  </div>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="file-banner">FILE: src/main.tsx (16 lines)</div>
+<div class="code-line"><span class="ln">1</span><span class="src">import { StrictMode } from 'react';</span></div>
+<div class="code-line"><span class="ln">2</span><span class="src">import { createRoot } from 'react-dom/client';</span></div>
+<div class="code-line"><span class="ln">3</span><span class="src">import './index.css';</span></div>
+<div class="code-line"><span class="ln">4</span><span class="src">import App from './App.tsx';</span></div>
+<div class="code-line"><span class="ln">5</span><span class="src">import { AuthProvider } from './contexts/AuthContext';</span></div>
+<div class="code-line"><span class="ln">6</span><span class="src">import { ErrorBoundary } from './components/ErrorBoundary';</span></div>
+<div class="code-line"><span class="ln">7</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">8</span><span class="src">createRoot(document.getElementById('root')!).render(</span></div>
+<div class="code-line"><span class="ln">9</span><span class="src">  &lt;StrictMode&gt;</span></div>
+<div class="code-line"><span class="ln">10</span><span class="src">    &lt;ErrorBoundary&gt;</span></div>
+<div class="code-line"><span class="ln">11</span><span class="src">      &lt;AuthProvider&gt;</span></div>
+<div class="code-line"><span class="ln">12</span><span class="src">        &lt;App /&gt;</span></div>
+<div class="code-line"><span class="ln">13</span><span class="src">      &lt;/AuthProvider&gt;</span></div>
+<div class="code-line"><span class="ln">14</span><span class="src">    &lt;/ErrorBoundary&gt;</span></div>
+<div class="code-line"><span class="ln">15</span><span class="src">  &lt;/StrictMode&gt;,</span></div>
+<div class="code-line"><span class="ln">16</span><span class="src">);</span></div>
+<div class="file-banner">FILE: src/App.tsx (1199 lines)</div>
+<div class="code-line"><span class="ln">1</span><span class="src">/**</span></div>
+<div class="code-line"><span class="ln">2</span><span class="src"> * Copyright (c) 2026 MarkSecure Studio. All rights reserved.</span></div>
+<div class="code-line"><span class="ln">3</span><span class="src"> */</span></div>
+<div class="code-line"><span class="ln">4</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">5</span><span class="src">import React, { useState, useEffect, useRef } from 'react';</span></div>
+<div class="code-line"><span class="ln">6</span><span class="src">import {</span></div>
+<div class="code-line"><span class="ln">7</span><span class="src">  MediaMode,</span></div>
+<div class="code-line"><span class="ln">8</span><span class="src">  WatermarkType,</span></div>
+<div class="code-line"><span class="ln">9</span><span class="src">  TextWatermarkConfig,</span></div>
+<div class="code-line"><span class="ln">10</span><span class="src">  LogoWatermarkConfig,</span></div>
+<div class="code-line"><span class="ln">11</span><span class="src">  PositionConfig,</span></div>
+<div class="code-line"><span class="ln">12</span><span class="src">  ForensicSecurityConfig,</span></div>
+<div class="code-line"><span class="ln">13</span><span class="src">  MarkpackPreset,</span></div>
+<div class="code-line"><span class="ln">14</span><span class="src">  ControlPanelTab,</span></div>
+<div class="code-line"><span class="ln">15</span><span class="src">  BatchEngineTab,</span></div>
+<div class="code-line"><span class="ln">16</span><span class="src">} from './types';</span></div>
+<div class="code-line"><span class="ln">17</span><span class="src">import { FoilType } from './engine/foilShaderEngine';</span></div>
+<div class="code-line"><span class="ln">18</span><span class="src">import { DEFAULT_PRESETS } from './engine/presets';</span></div>
+<div class="code-line"><span class="ln">19</span><span class="src">import {</span></div>
+<div class="code-line"><span class="ln">20</span><span class="src">  SAMPLE_CERTIFICATE_URL,</span></div>
+<div class="code-line"><span class="ln">21</span><span class="src">  SAMPLE_PHOTOGRAPH_URL,</span></div>
+<div class="code-line"><span class="ln">22</span><span class="src">  SAMPLE_BRAND_LOGO_URL,</span></div>
+<div class="code-line"><span class="ln">23</span><span class="src">} from './assets/sampleAssets';</span></div>
+<div class="code-line"><span class="ln">24</span><span class="src">import { Navbar } from './components/Navbar';</span></div>
+<div class="code-line"><span class="ln">25</span><span class="src">import { WatermarkCanvas } from './components/WatermarkCanvas';</span></div>
+<div class="code-line"><span class="ln">26</span><span class="src">import { ControlPanel } from './components/ControlPanel';</span></div>
+<div class="code-line"><span class="ln">27</span><span class="src">import { ForensicsVerifier } from './components/ForensicsVerifier';</span></div>
+<div class="code-line"><span class="ln">28</span><span class="src">import { BatchProcessor } from './components/BatchProcessor';</span></div>
+<div class="code-line"><span class="ln">29</span><span class="src">import { ExportModal } from './components/ExportModal';</span></div>
+<div class="code-line"><span class="ln">30</span><span class="src">import { GuideModal } from './components/GuideModal';</span></div>
+<div class="code-line"><span class="ln">31</span><span class="src">import { BrandLogoModal } from './components/BrandLogoModal';</span></div>
+<div class="code-line"><span class="ln">32</span><span class="src">import { AtmospherePaletteModal } from './components/AtmospherePaletteModal';</span></div>
+<div class="code-line"><span class="ln">33</span><span class="src">import { FeedbackModal } from './components/FeedbackModal';</span></div>
+<div class="code-line"><span class="ln">34</span><span class="src">import { C2paInspectorModal } from './components/C2paInspectorModal';</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 1 of 20 (Full Codebase Page 1 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">35</span><span class="src">import { ShowcaseModal } from './components/ShowcaseModal';</span></div>
+<div class="code-line"><span class="ln">36</span><span class="src">import { DefaultImageModal, DefaultUnifiedSampleItem } from './components/DefaultImageModal';</span></div>
+<div class="code-line"><span class="ln">37</span><span class="src">import { exportStudioCheckpointZip } from './engine/checkpointExporter';</span></div>
+<div class="code-line"><span class="ln">38</span><span class="src">import {</span></div>
+<div class="code-line"><span class="ln">39</span><span class="src">  generateProceduralCertificate,</span></div>
+<div class="code-line"><span class="ln">40</span><span class="src">  generateProceduralPhotograph,</span></div>
+<div class="code-line"><span class="ln">41</span><span class="src">} from './engine/sampleGenerators';</span></div>
+<div class="code-line"><span class="ln">42</span><span class="src">import { createC2paManifest } from './engine/c2paEngine';</span></div>
+<div class="code-line"><span class="ln">43</span><span class="src">import { analyzeImageSaliency } from './engine/contentAwarePlacement';</span></div>
+<div class="code-line"><span class="ln">44</span><span class="src">import { C2paManifestData } from './types';</span></div>
+<div class="code-line"><span class="ln">45</span><span class="src">import { WebGradient, getSavedWebGradient, WEB_GRADIENTS } from './engine/webGradients';</span></div>
+<div class="code-line"><span class="ln">46</span><span class="src">import { soundEngine } from './engine/soundEngine';</span></div>
+<div class="code-line"><span class="ln">47</span><span class="src">import { MessageSquareHeart, Loader2, ShieldAlert, Ban, X, LogOut } from 'lucide-react';</span></div>
+<div class="code-line"><span class="ln">48</span><span class="src">import {</span></div>
+<div class="code-line"><span class="ln">49</span><span class="src">  initBrandFavicon,</span></div>
+<div class="code-line"><span class="ln">50</span><span class="src">  saveCustomBrandLogo,</span></div>
+<div class="code-line"><span class="ln">51</span><span class="src">  resetBrandLogo,</span></div>
+<div class="code-line"><span class="ln">52</span><span class="src">} from './engine/faviconUtils';</span></div>
+<div class="code-line"><span class="ln">53</span><span class="src">import { useAuth, UserProfileData } from './contexts/AuthContext';</span></div>
+<div class="code-line"><span class="ln">54</span><span class="src">import { AuthScreen } from './components/AuthScreen';</span></div>
+<div class="code-line"><span class="ln">55</span><span class="src">import { LegalModal, LegalTab } from './components/LegalModal';</span></div>
+<div class="code-line"><span class="ln">56</span><span class="src">import { AdminMonitor } from './components/AdminMonitor';</span></div>
+<div class="code-line"><span class="ln">57</span><span class="src">import {</span></div>
+<div class="code-line"><span class="ln">58</span><span class="src">  ForensicAlertRecord,</span></div>
+<div class="code-line"><span class="ln">59</span><span class="src">  IssuedCertificateRecord,</span></div>
+<div class="code-line"><span class="ln">60</span><span class="src">  UserControlRecord,</span></div>
+<div class="code-line"><span class="ln">61</span><span class="src">  registerIssuedCertificate,</span></div>
+<div class="code-line"><span class="ln">62</span><span class="src">  subscribeToForensicAlerts,</span></div>
+<div class="code-line"><span class="ln">63</span><span class="src">  subscribeToIssuedCertificates,</span></div>
+<div class="code-line"><span class="ln">64</span><span class="src">  subscribeToRegisteredUsers,</span></div>
+<div class="code-line"><span class="ln">65</span><span class="src">  subscribeToUserControls,</span></div>
+<div class="code-line"><span class="ln">66</span><span class="src">} from './engine/forensicsAuditService';</span></div>
+<div class="code-line"><span class="ln">67</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">68</span><span class="src">export default function App() {</span></div>
+<div class="code-line"><span class="ln">69</span><span class="src">  const {</span></div>
+<div class="code-line"><span class="ln">70</span><span class="src">    user,</span></div>
+<div class="code-line"><span class="ln">71</span><span class="src">    profile,</span></div>
+<div class="code-line"><span class="ln">72</span><span class="src">    isAdmin,</span></div>
+<div class="code-line"><span class="ln">73</span><span class="src">    isSuspended,</span></div>
+<div class="code-line"><span class="ln">74</span><span class="src">    suspensionReason,</span></div>
+<div class="code-line"><span class="ln">75</span><span class="src">    authReady,</span></div>
+<div class="code-line"><span class="ln">76</span><span class="src">    signOutUser,</span></div>
+<div class="code-line"><span class="ln">77</span><span class="src">    updateUserPreferences,</span></div>
+<div class="code-line"><span class="ln">78</span><span class="src">  } = useAuth();</span></div>
+<div class="code-line"><span class="ln">79</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">80</span><span class="src">  // Live Admin Forgery Monitor state (subscriptions strictly gated by isAdmin)</span></div>
+<div class="code-line"><span class="ln">81</span><span class="src">  const [adminAlerts, setAdminAlerts] = useState&lt;ForensicAlertRecord[]&gt;([]);</span></div>
+<div class="code-line"><span class="ln">82</span><span class="src">  const [adminCertificates, setAdminCertificates] = useState&lt;IssuedCertificateRecord[]&gt;([]);</span></div>
+<div class="code-line"><span class="ln">83</span><span class="src">  const [adminUsers, setAdminUsers] = useState&lt;UserProfileData[]&gt;([]);</span></div>
+<div class="code-line"><span class="ln">84</span><span class="src">  const [adminUserControls, setAdminUserControls] = useState&lt;Record&lt;string, UserControlRecord&gt;&gt;({});</span></div>
+<div class="code-line"><span class="ln">85</span><span class="src">  const [liveAlertToast, setLiveAlertToast] = useState&lt;ForensicAlertRecord | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">86</span><span class="src">  const alertsHydratedRef = useRef&lt;boolean&gt;(false);</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 2 of 20 (Full Codebase Page 2 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">87</span><span class="src">  const seenAlertIdsRef = useRef&lt;Set&lt;string&gt;&gt;(new Set());</span></div>
+<div class="code-line"><span class="ln">88</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">89</span><span class="src">  useEffect(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">90</span><span class="src">    if (!authReady || !user || !isAdmin) {</span></div>
+<div class="code-line"><span class="ln">91</span><span class="src">      setAdminAlerts([]);</span></div>
+<div class="code-line"><span class="ln">92</span><span class="src">      setAdminCertificates([]);</span></div>
+<div class="code-line"><span class="ln">93</span><span class="src">      setAdminUsers([]);</span></div>
+<div class="code-line"><span class="ln">94</span><span class="src">      setAdminUserControls({});</span></div>
+<div class="code-line"><span class="ln">95</span><span class="src">      setLiveAlertToast(null);</span></div>
+<div class="code-line"><span class="ln">96</span><span class="src">      alertsHydratedRef.current = false;</span></div>
+<div class="code-line"><span class="ln">97</span><span class="src">      seenAlertIdsRef.current.clear();</span></div>
+<div class="code-line"><span class="ln">98</span><span class="src">      return;</span></div>
+<div class="code-line"><span class="ln">99</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">100</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">101</span><span class="src">    const unsubAlerts = subscribeToForensicAlerts((rows) =&gt; {</span></div>
+<div class="code-line"><span class="ln">102</span><span class="src">      if (!alertsHydratedRef.current) {</span></div>
+<div class="code-line"><span class="ln">103</span><span class="src">        rows.forEach((r) =&gt; seenAlertIdsRef.current.add(r.alertId));</span></div>
+<div class="code-line"><span class="ln">104</span><span class="src">        alertsHydratedRef.current = true;</span></div>
+<div class="code-line"><span class="ln">105</span><span class="src">      } else {</span></div>
+<div class="code-line"><span class="ln">106</span><span class="src">        const newestFresh = rows.find(</span></div>
+<div class="code-line"><span class="ln">107</span><span class="src">          (r) =&gt; !seenAlertIdsRef.current.has(r.alertId) &amp;&amp; r.status === 'open'</span></div>
+<div class="code-line"><span class="ln">108</span><span class="src">        );</span></div>
+<div class="code-line"><span class="ln">109</span><span class="src">        rows.forEach((r) =&gt; seenAlertIdsRef.current.add(r.alertId));</span></div>
+<div class="code-line"><span class="ln">110</span><span class="src">        if (newestFresh) {</span></div>
+<div class="code-line"><span class="ln">111</span><span class="src">          setLiveAlertToast(newestFresh);</span></div>
+<div class="code-line"><span class="ln">112</span><span class="src">          soundEngine.playLockClick();</span></div>
+<div class="code-line"><span class="ln">113</span><span class="src">        }</span></div>
+<div class="code-line"><span class="ln">114</span><span class="src">      }</span></div>
+<div class="code-line"><span class="ln">115</span><span class="src">      setAdminAlerts(rows);</span></div>
+<div class="code-line"><span class="ln">116</span><span class="src">    });</span></div>
+<div class="code-line"><span class="ln">117</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">118</span><span class="src">    const unsubCerts = subscribeToIssuedCertificates(setAdminCertificates);</span></div>
+<div class="code-line"><span class="ln">119</span><span class="src">    const unsubUsers = subscribeToRegisteredUsers(setAdminUsers);</span></div>
+<div class="code-line"><span class="ln">120</span><span class="src">    const unsubControls = subscribeToUserControls(setAdminUserControls);</span></div>
+<div class="code-line"><span class="ln">121</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">122</span><span class="src">    return () =&gt; {</span></div>
+<div class="code-line"><span class="ln">123</span><span class="src">      unsubAlerts();</span></div>
+<div class="code-line"><span class="ln">124</span><span class="src">      unsubCerts();</span></div>
+<div class="code-line"><span class="ln">125</span><span class="src">      unsubUsers();</span></div>
+<div class="code-line"><span class="ln">126</span><span class="src">      unsubControls();</span></div>
+<div class="code-line"><span class="ln">127</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">128</span><span class="src">  }, [authReady, user, isAdmin]);</span></div>
+<div class="code-line"><span class="ln">129</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">130</span><span class="src">  const openAlertCount = adminAlerts.filter(</span></div>
+<div class="code-line"><span class="ln">131</span><span class="src">    (a) =&gt; a.status === 'open' || a.status === 'investigating'</span></div>
+<div class="code-line"><span class="ln">132</span><span class="src">  ).length;</span></div>
+<div class="code-line"><span class="ln">133</span><span class="src">  const [isLegalOpen, setIsLegalOpen] = useState&lt;boolean&gt;(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">134</span><span class="src">    if (typeof window === 'undefined') return false;</span></div>
+<div class="code-line"><span class="ln">135</span><span class="src">    const param = new URLSearchParams(window.location.search).get('legal');</span></div>
+<div class="code-line"><span class="ln">136</span><span class="src">    return param === 'license' || param === 'privacy' || param === 'terms';</span></div>
+<div class="code-line"><span class="ln">137</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">138</span><span class="src">  const [legalTab, setLegalTab] = useState&lt;LegalTab&gt;(() =&gt; {</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 3 of 20 (Full Codebase Page 3 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">139</span><span class="src">    if (typeof window === 'undefined') return 'license';</span></div>
+<div class="code-line"><span class="ln">140</span><span class="src">    const param = new URLSearchParams(window.location.search).get('legal');</span></div>
+<div class="code-line"><span class="ln">141</span><span class="src">    if (param === 'privacy' || param === 'terms' || param === 'license') return param;</span></div>
+<div class="code-line"><span class="ln">142</span><span class="src">    return 'license';</span></div>
+<div class="code-line"><span class="ln">143</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">144</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">145</span><span class="src">  const handleOpenLegal = (tab: LegalTab = 'license') =&gt; {</span></div>
+<div class="code-line"><span class="ln">146</span><span class="src">    setLegalTab(tab);</span></div>
+<div class="code-line"><span class="ln">147</span><span class="src">    setIsLegalOpen(true);</span></div>
+<div class="code-line"><span class="ln">148</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">149</span><span class="src">  const [currentMode, setCurrentMode] = useState&lt;MediaMode&gt;('image');</span></div>
+<div class="code-line"><span class="ln">150</span><span class="src">  const [activeControlTab, setActiveControlTab] = useState&lt;ControlPanelTab&gt;('text');</span></div>
+<div class="code-line"><span class="ln">151</span><span class="src">  const [batchTab, setBatchTab] = useState&lt;BatchEngineTab&gt;('scholarship_audit');</span></div>
+<div class="code-line"><span class="ln">152</span><span class="src">  const [watermarkType, setWatermarkType] = useState&lt;WatermarkType&gt;('both');</span></div>
+<div class="code-line"><span class="ln">153</span><span class="src">  const [isGuideOpen, setIsGuideOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">154</span><span class="src">  const [isLogoModalOpen, setIsLogoModalOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">155</span><span class="src">  const [isPaletteModalOpen, setIsPaletteModalOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">156</span><span class="src">  const [isFeedbackOpen, setIsFeedbackOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">157</span><span class="src">  const [isShowcaseOpen, setIsShowcaseOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">158</span><span class="src">  const [isDefaultImageModalOpen, setIsDefaultImageModalOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">159</span><span class="src">  const [defaultImageTab, setDefaultImageTab] = useState&lt;'image' | 'certificate' | 'photo'&gt;('image');</span></div>
+<div class="code-line"><span class="ln">160</span><span class="src">  const [customBrandLogo, setCustomBrandLogo] = useState&lt;string | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">161</span><span class="src">  const [activeGradient, setActiveGradient] = useState&lt;WebGradient&gt;(getSavedWebGradient);</span></div>
+<div class="code-line"><span class="ln">162</span><span class="src">  const [atmosphere, setAtmosphere] = useState&lt;'radiant' | 'velvet' | 'sunset'&gt;('radiant');</span></div>
+<div class="code-line"><span class="ln">163</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">164</span><span class="src">  // Reversible UI Layout Management (No horizontal scrollbars &amp; streamlined workspace)</span></div>
+<div class="code-line"><span class="ln">165</span><span class="src">  const [uiLayout, setUiLayout] = useState&lt;'modern' | 'classic'&gt;(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">166</span><span class="src">    return (localStorage.getItem('marksecure_ui_layout') as 'modern' | 'classic') || 'modern';</span></div>
+<div class="code-line"><span class="ln">167</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">168</span><span class="src">  const [showRestoreNotice, setShowRestoreNotice] = useState&lt;boolean&gt;(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">169</span><span class="src">    return localStorage.getItem('marksecure_layout_banner_dismissed') !== 'true';</span></div>
+<div class="code-line"><span class="ln">170</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">171</span><span class="src">  const [revertToast, setRevertToast] = useState&lt;string | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">172</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">173</span><span class="src">  const handleRevertToClassic = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">174</span><span class="src">    setUiLayout('classic');</span></div>
+<div class="code-line"><span class="ln">175</span><span class="src">    localStorage.setItem('marksecure_ui_layout', 'classic');</span></div>
+<div class="code-line"><span class="ln">176</span><span class="src">    setShowRestoreNotice(false);</span></div>
+<div class="code-line"><span class="ln">177</span><span class="src">    localStorage.setItem('marksecure_layout_banner_dismissed', 'true');</span></div>
+<div class="code-line"><span class="ln">178</span><span class="src">    soundEngine.playLockClick();</span></div>
+<div class="code-line"><span class="ln">179</span><span class="src">    setRevertToast('Restored to Classic Layout. Revert option has been automatically removed.');</span></div>
+<div class="code-line"><span class="ln">180</span><span class="src">    setTimeout(() =&gt; setRevertToast(null), 4500);</span></div>
+<div class="code-line"><span class="ln">181</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">182</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">183</span><span class="src">  const handleKeepModern = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">184</span><span class="src">    setShowRestoreNotice(false);</span></div>
+<div class="code-line"><span class="ln">185</span><span class="src">    localStorage.setItem('marksecure_layout_banner_dismissed', 'true');</span></div>
+<div class="code-line"><span class="ln">186</span><span class="src">    soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">187</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">188</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">189</span><span class="src">  const handleToggleLayout = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">190</span><span class="src">    const next = uiLayout === 'modern' ? 'classic' : 'modern';</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 4 of 20 (Full Codebase Page 4 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">191</span><span class="src">    setUiLayout(next);</span></div>
+<div class="code-line"><span class="ln">192</span><span class="src">    localStorage.setItem('marksecure_ui_layout', next);</span></div>
+<div class="code-line"><span class="ln">193</span><span class="src">    soundEngine.playLockClick();</span></div>
+<div class="code-line"><span class="ln">194</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">195</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">196</span><span class="src">  // Text watermark state initialized from first preset</span></div>
+<div class="code-line"><span class="ln">197</span><span class="src">  const [textConfig, setTextConfig] = useState&lt;TextWatermarkConfig&gt;(</span></div>
+<div class="code-line"><span class="ln">198</span><span class="src">    DEFAULT_PRESETS[0].textConfig</span></div>
+<div class="code-line"><span class="ln">199</span><span class="src">  );</span></div>
+<div class="code-line"><span class="ln">200</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">201</span><span class="src">  // Logo overlay state</span></div>
+<div class="code-line"><span class="ln">202</span><span class="src">  const [logoConfig, setLogoConfig] = useState&lt;LogoWatermarkConfig&gt;({</span></div>
+<div class="code-line"><span class="ln">203</span><span class="src">    imageUrl: SAMPLE_BRAND_LOGO_URL,</span></div>
+<div class="code-line"><span class="ln">204</span><span class="src">    scale: 0.22,</span></div>
+<div class="code-line"><span class="ln">205</span><span class="src">    opacity: 0.85,</span></div>
+<div class="code-line"><span class="ln">206</span><span class="src">    rotation: 0,</span></div>
+<div class="code-line"><span class="ln">207</span><span class="src">    blendMode: 'source-over',</span></div>
+<div class="code-line"><span class="ln">208</span><span class="src">    aspectRatio: 1,</span></div>
+<div class="code-line"><span class="ln">209</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">210</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">211</span><span class="src">  // Positioning &amp; Tiling state</span></div>
+<div class="code-line"><span class="ln">212</span><span class="src">  const [positionConfig, setPositionConfig] = useState&lt;PositionConfig&gt;(</span></div>
+<div class="code-line"><span class="ln">213</span><span class="src">    DEFAULT_PRESETS[0].positionConfig</span></div>
+<div class="code-line"><span class="ln">214</span><span class="src">  );</span></div>
+<div class="code-line"><span class="ln">215</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">216</span><span class="src">  // Forensics state</span></div>
+<div class="code-line"><span class="ln">217</span><span class="src">  const [forensics, setForensics] = useState&lt;ForensicSecurityConfig&gt;(</span></div>
+<div class="code-line"><span class="ln">218</span><span class="src">    DEFAULT_PRESETS[0].forensics</span></div>
+<div class="code-line"><span class="ln">219</span><span class="src">  );</span></div>
+<div class="code-line"><span class="ln">220</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">221</span><span class="src">  // Metallic Foil Shader Simulation</span></div>
+<div class="code-line"><span class="ln">222</span><span class="src">  const [activeFoil, setActiveFoil] = useState&lt;FoilType&gt;('none');</span></div>
+<div class="code-line"><span class="ln">223</span><span class="src">  const [foilIntensity, setFoilIntensity] = useState&lt;number&gt;(0.85);</span></div>
+<div class="code-line"><span class="ln">224</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">225</span><span class="src">  // Loaded HTML Image objects</span></div>
+<div class="code-line"><span class="ln">226</span><span class="src">  const [baseImage, setBaseImage] = useState&lt;HTMLImageElement | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">227</span><span class="src">  const [customLogoImage, setCustomLogoImage] = useState&lt;HTMLImageElement | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">228</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">229</span><span class="src">  // Export modal state</span></div>
+<div class="code-line"><span class="ln">230</span><span class="src">  const [isExportOpen, setIsExportOpen] = useState&lt;boolean&gt;(false);</span></div>
+<div class="code-line"><span class="ln">231</span><span class="src">  const studioCanvasRef = useRef&lt;HTMLCanvasElement | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">232</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">233</span><span class="src">  // Load initial brand logo and custom saved tab/header logo</span></div>
+<div class="code-line"><span class="ln">234</span><span class="src">  useEffect(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">235</span><span class="src">    const logoImg = new Image();</span></div>
+<div class="code-line"><span class="ln">236</span><span class="src">    logoImg.crossOrigin = 'anonymous';</span></div>
+<div class="code-line"><span class="ln">237</span><span class="src">    logoImg.onload = () =&gt; setCustomLogoImage(logoImg);</span></div>
+<div class="code-line"><span class="ln">238</span><span class="src">    logoImg.src = SAMPLE_BRAND_LOGO_URL;</span></div>
+<div class="code-line"><span class="ln">239</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">240</span><span class="src">    // Load custom logo from localStorage for header &amp; tab favicon</span></div>
+<div class="code-line"><span class="ln">241</span><span class="src">    const savedBrandLogo = initBrandFavicon();</span></div>
+<div class="code-line"><span class="ln">242</span><span class="src">    if (savedBrandLogo) {</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 5 of 20 (Full Codebase Page 5 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">243</span><span class="src">      setCustomBrandLogo(savedBrandLogo);</span></div>
+<div class="code-line"><span class="ln">244</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">245</span><span class="src">  }, []);</span></div>
+<div class="code-line"><span class="ln">246</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">247</span><span class="src">  // Sync user's saved theme &amp; organization from Firestore profile once signed in</span></div>
+<div class="code-line"><span class="ln">248</span><span class="src">  const syncedProfileUidRef = useRef&lt;string | null&gt;(null);</span></div>
+<div class="code-line"><span class="ln">249</span><span class="src">  useEffect(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">250</span><span class="src">    if (!profile) {</span></div>
+<div class="code-line"><span class="ln">251</span><span class="src">      syncedProfileUidRef.current = null;</span></div>
+<div class="code-line"><span class="ln">252</span><span class="src">      return;</span></div>
+<div class="code-line"><span class="ln">253</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">254</span><span class="src">    if (syncedProfileUidRef.current === profile.uid) return;</span></div>
+<div class="code-line"><span class="ln">255</span><span class="src">    syncedProfileUidRef.current = profile.uid;</span></div>
+<div class="code-line"><span class="ln">256</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">257</span><span class="src">    if (profile.preferredGradientId) {</span></div>
+<div class="code-line"><span class="ln">258</span><span class="src">      const saved = WEB_GRADIENTS.find((g) =&gt; g.id === profile.preferredGradientId);</span></div>
+<div class="code-line"><span class="ln">259</span><span class="src">      if (saved) setActiveGradient(saved);</span></div>
+<div class="code-line"><span class="ln">260</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">261</span><span class="src">    if (profile.organization) {</span></div>
+<div class="code-line"><span class="ln">262</span><span class="src">      setForensics((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">263</span><span class="src">        ...prev,</span></div>
+<div class="code-line"><span class="ln">264</span><span class="src">        issuingAuthority: profile.organization || prev.issuingAuthority,</span></div>
+<div class="code-line"><span class="ln">265</span><span class="src">        c2paSignerName: profile.organization || prev.c2paSignerName,</span></div>
+<div class="code-line"><span class="ln">266</span><span class="src">      }));</span></div>
+<div class="code-line"><span class="ln">267</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">268</span><span class="src">  }, [profile]);</span></div>
+<div class="code-line"><span class="ln">269</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">270</span><span class="src">  const handleSelectGradient = (gradient: WebGradient) =&gt; {</span></div>
+<div class="code-line"><span class="ln">271</span><span class="src">    setActiveGradient(gradient);</span></div>
+<div class="code-line"><span class="ln">272</span><span class="src">    if (user) {</span></div>
+<div class="code-line"><span class="ln">273</span><span class="src">      updateUserPreferences({ preferredGradientId: gradient.id }).catch(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">274</span><span class="src">        // Structured error logged in AuthContext</span></div>
+<div class="code-line"><span class="ln">275</span><span class="src">      });</span></div>
+<div class="code-line"><span class="ln">276</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">277</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">278</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">279</span><span class="src">  const handleUpdateOrganization = async (orgName: string) =&gt; {</span></div>
+<div class="code-line"><span class="ln">280</span><span class="src">    const trimmed = orgName.trim().slice(0, 120);</span></div>
+<div class="code-line"><span class="ln">281</span><span class="src">    if (trimmed) {</span></div>
+<div class="code-line"><span class="ln">282</span><span class="src">      setForensics((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">283</span><span class="src">        ...prev,</span></div>
+<div class="code-line"><span class="ln">284</span><span class="src">        issuingAuthority: trimmed,</span></div>
+<div class="code-line"><span class="ln">285</span><span class="src">        c2paSignerName: trimmed,</span></div>
+<div class="code-line"><span class="ln">286</span><span class="src">      }));</span></div>
+<div class="code-line"><span class="ln">287</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">288</span><span class="src">    await updateUserPreferences({ organization: trimmed });</span></div>
+<div class="code-line"><span class="ln">289</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">290</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">291</span><span class="src">  const handleSaveBrandLogo = (dataUrl: string, applyToWatermark: boolean) =&gt; {</span></div>
+<div class="code-line"><span class="ln">292</span><span class="src">    saveCustomBrandLogo(dataUrl);</span></div>
+<div class="code-line"><span class="ln">293</span><span class="src">    setCustomBrandLogo(dataUrl);</span></div>
+<div class="code-line"><span class="ln">294</span><span class="src"> </span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 6 of 20 (Full Codebase Page 6 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">295</span><span class="src">    if (applyToWatermark) {</span></div>
+<div class="code-line"><span class="ln">296</span><span class="src">      const img = new Image();</span></div>
+<div class="code-line"><span class="ln">297</span><span class="src">      img.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">298</span><span class="src">        setCustomLogoImage(img);</span></div>
+<div class="code-line"><span class="ln">299</span><span class="src">        setLogoConfig((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">300</span><span class="src">          ...prev,</span></div>
+<div class="code-line"><span class="ln">301</span><span class="src">          imageUrl: dataUrl,</span></div>
+<div class="code-line"><span class="ln">302</span><span class="src">          aspectRatio: img.naturalWidth / (img.naturalHeight || 1),</span></div>
+<div class="code-line"><span class="ln">303</span><span class="src">        }));</span></div>
+<div class="code-line"><span class="ln">304</span><span class="src">      };</span></div>
+<div class="code-line"><span class="ln">305</span><span class="src">      img.src = dataUrl;</span></div>
+<div class="code-line"><span class="ln">306</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">307</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">308</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">309</span><span class="src">  const handleResetBrandLogo = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">310</span><span class="src">    resetBrandLogo();</span></div>
+<div class="code-line"><span class="ln">311</span><span class="src">    setCustomBrandLogo(null);</span></div>
+<div class="code-line"><span class="ln">312</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">313</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">314</span><span class="src">  const handleLoadSampleCert = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">315</span><span class="src">    soundEngine.playLockClick();</span></div>
+<div class="code-line"><span class="ln">316</span><span class="src">    setCurrentMode('image');</span></div>
+<div class="code-line"><span class="ln">317</span><span class="src">    const img = new Image();</span></div>
+<div class="code-line"><span class="ln">318</span><span class="src">    img.crossOrigin = 'anonymous';</span></div>
+<div class="code-line"><span class="ln">319</span><span class="src">    img.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">320</span><span class="src">      setBaseImage(img);</span></div>
+<div class="code-line"><span class="ln">321</span><span class="src">      handleApplyPreset('cert-seal-qr');</span></div>
+<div class="code-line"><span class="ln">322</span><span class="src">      soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">323</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">324</span><span class="src">    img.onerror = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">325</span><span class="src">      const fallbackData = generateProceduralCertificate();</span></div>
+<div class="code-line"><span class="ln">326</span><span class="src">      const fallbackImg = new Image();</span></div>
+<div class="code-line"><span class="ln">327</span><span class="src">      fallbackImg.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">328</span><span class="src">        setBaseImage(fallbackImg);</span></div>
+<div class="code-line"><span class="ln">329</span><span class="src">        handleApplyPreset('cert-seal-qr');</span></div>
+<div class="code-line"><span class="ln">330</span><span class="src">        soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">331</span><span class="src">      };</span></div>
+<div class="code-line"><span class="ln">332</span><span class="src">      fallbackImg.src = fallbackData;</span></div>
+<div class="code-line"><span class="ln">333</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">334</span><span class="src">    img.src = SAMPLE_CERTIFICATE_URL;</span></div>
+<div class="code-line"><span class="ln">335</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">336</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">337</span><span class="src">  const handleLoadSamplePhoto = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">338</span><span class="src">    soundEngine.playLockClick();</span></div>
+<div class="code-line"><span class="ln">339</span><span class="src">    setCurrentMode('image');</span></div>
+<div class="code-line"><span class="ln">340</span><span class="src">    const img = new Image();</span></div>
+<div class="code-line"><span class="ln">341</span><span class="src">    img.crossOrigin = 'anonymous';</span></div>
+<div class="code-line"><span class="ln">342</span><span class="src">    img.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">343</span><span class="src">      setBaseImage(img);</span></div>
+<div class="code-line"><span class="ln">344</span><span class="src">      handleApplyPreset('photo-signature');</span></div>
+<div class="code-line"><span class="ln">345</span><span class="src">      soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">346</span><span class="src">    };</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 7 of 20 (Full Codebase Page 7 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">347</span><span class="src">    img.onerror = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">348</span><span class="src">      const fallbackData = generateProceduralPhotograph();</span></div>
+<div class="code-line"><span class="ln">349</span><span class="src">      const fallbackImg = new Image();</span></div>
+<div class="code-line"><span class="ln">350</span><span class="src">      fallbackImg.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">351</span><span class="src">        setBaseImage(fallbackImg);</span></div>
+<div class="code-line"><span class="ln">352</span><span class="src">        handleApplyPreset('photo-signature');</span></div>
+<div class="code-line"><span class="ln">353</span><span class="src">        soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">354</span><span class="src">      };</span></div>
+<div class="code-line"><span class="ln">355</span><span class="src">      fallbackImg.src = fallbackData;</span></div>
+<div class="code-line"><span class="ln">356</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">357</span><span class="src">    img.src = SAMPLE_PHOTOGRAPH_URL;</span></div>
+<div class="code-line"><span class="ln">358</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">359</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">360</span><span class="src">  const handleOpenDefaultImage = (tab: 'image' | 'certificate' | 'photo' = 'image') =&gt; {</span></div>
+<div class="code-line"><span class="ln">361</span><span class="src">    setDefaultImageTab(tab);</span></div>
+<div class="code-line"><span class="ln">362</span><span class="src">    setIsDefaultImageModalOpen(true);</span></div>
+<div class="code-line"><span class="ln">363</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">364</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">365</span><span class="src">  const handleLoadAssetToStudio = (imageEl: HTMLImageElement, title: string, category?: string) =&gt; {</span></div>
+<div class="code-line"><span class="ln">366</span><span class="src">    setBaseImage(imageEl);</span></div>
+<div class="code-line"><span class="ln">367</span><span class="src">    setCurrentMode('image');</span></div>
+<div class="code-line"><span class="ln">368</span><span class="src">    setWatermarkType('both');</span></div>
+<div class="code-line"><span class="ln">369</span><span class="src">    setTextConfig((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">370</span><span class="src">      ...prev,</span></div>
+<div class="code-line"><span class="ln">371</span><span class="src">      text: `${title.toUpperCase()} • MARKSECURE PROTECTED`,</span></div>
+<div class="code-line"><span class="ln">372</span><span class="src">      fontSize: 22,</span></div>
+<div class="code-line"><span class="ln">373</span><span class="src">      opacity: 0.75,</span></div>
+<div class="code-line"><span class="ln">374</span><span class="src">    }));</span></div>
+<div class="code-line"><span class="ln">375</span><span class="src">    const slug = title</span></div>
+<div class="code-line"><span class="ln">376</span><span class="src">      .replace(/[^a-zA-Z0-9]+/g, '-')</span></div>
+<div class="code-line"><span class="ln">377</span><span class="src">      .replace(/^-|-$/g, '')</span></div>
+<div class="code-line"><span class="ln">378</span><span class="src">      .slice(0, 12)</span></div>
+<div class="code-line"><span class="ln">379</span><span class="src">      .toUpperCase();</span></div>
+<div class="code-line"><span class="ln">380</span><span class="src">    setForensics((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">381</span><span class="src">      ...prev,</span></div>
+<div class="code-line"><span class="ln">382</span><span class="src">      recipientName: title,</span></div>
+<div class="code-line"><span class="ln">383</span><span class="src">      certificateId: `MKSEC-${slug || 'ASSET'}`,</span></div>
+<div class="code-line"><span class="ln">384</span><span class="src">      issuingAuthority: category ? `MarkSecure • ${category}` : 'MarkSecure Authenticity Authority',</span></div>
+<div class="code-line"><span class="ln">385</span><span class="src">      enableC2paCredentials: true,</span></div>
+<div class="code-line"><span class="ln">386</span><span class="src">      showC2paBadge: true,</span></div>
+<div class="code-line"><span class="ln">387</span><span class="src">    }));</span></div>
+<div class="code-line"><span class="ln">388</span><span class="src">    soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">389</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">390</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">391</span><span class="src">  const handleSelectDefaultImageForStudio = (imageEl: HTMLImageElement, sample: DefaultUnifiedSampleItem)</span></div>
+<div class="code-line"><span class="ln"></span><span class="src"> =&gt; {</span></div>
+<div class="code-line"><span class="ln">392</span><span class="src">    setBaseImage(imageEl);</span></div>
+<div class="code-line"><span class="ln">393</span><span class="src">    setCurrentMode('image');</span></div>
+<div class="code-line"><span class="ln">394</span><span class="src">    setWatermarkType('both');</span></div>
+<div class="code-line"><span class="ln">395</span><span class="src">    setTextConfig((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">396</span><span class="src">      ...prev,</span></div>
+<div class="code-line"><span class="ln">397</span><span class="src">      text: `${sample.title.toUpperCase()} • MARKSECURE PROTECTED`,</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 8 of 20 (Full Codebase Page 8 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">398</span><span class="src">      fontSize: 22,</span></div>
+<div class="code-line"><span class="ln">399</span><span class="src">      opacity: 0.75,</span></div>
+<div class="code-line"><span class="ln">400</span><span class="src">    }));</span></div>
+<div class="code-line"><span class="ln">401</span><span class="src">    setForensics((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">402</span><span class="src">      ...prev,</span></div>
+<div class="code-line"><span class="ln">403</span><span class="src">      recipientName: sample.title,</span></div>
+<div class="code-line"><span class="ln">404</span><span class="src">      certificateId: `MKSEC-${sample.id.toUpperCase()}`,</span></div>
+<div class="code-line"><span class="ln">405</span><span class="src">      issuingAuthority: 'MarkSecure Authenticity Authority',</span></div>
+<div class="code-line"><span class="ln">406</span><span class="src">      enableC2paCredentials: true,</span></div>
+<div class="code-line"><span class="ln">407</span><span class="src">      showC2paBadge: true,</span></div>
+<div class="code-line"><span class="ln">408</span><span class="src">    }));</span></div>
+<div class="code-line"><span class="ln">409</span><span class="src">    soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">410</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">411</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">412</span><span class="src">  const handleSelectDefaultImageForForensics = (dataUrl: string, _sample: DefaultUnifiedSampleItem) =&gt; {</span></div>
+<div class="code-line"><span class="ln">413</span><span class="src">    setVerifierInitialImage(dataUrl);</span></div>
+<div class="code-line"><span class="ln">414</span><span class="src">    setCurrentMode('verify');</span></div>
+<div class="code-line"><span class="ln">415</span><span class="src">    soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">416</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">417</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">418</span><span class="src">  const handleSaveCheckpoint = async () =&gt; {</span></div>
+<div class="code-line"><span class="ln">419</span><span class="src">    const watermarkConfig = {</span></div>
+<div class="code-line"><span class="ln">420</span><span class="src">      text: textConfig,</span></div>
+<div class="code-line"><span class="ln">421</span><span class="src">      logo: logoConfig,</span></div>
+<div class="code-line"><span class="ln">422</span><span class="src">      position: positionConfig,</span></div>
+<div class="code-line"><span class="ln">423</span><span class="src">      forensics,</span></div>
+<div class="code-line"><span class="ln">424</span><span class="src">      watermarkType,</span></div>
+<div class="code-line"><span class="ln">425</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">426</span><span class="src">    await exportStudioCheckpointZip({</span></div>
+<div class="code-line"><span class="ln">427</span><span class="src">      config: watermarkConfig as any,</span></div>
+<div class="code-line"><span class="ln">428</span><span class="src">      activeGradient,</span></div>
+<div class="code-line"><span class="ln">429</span><span class="src">      activeAtmosphereId: atmosphere,</span></div>
+<div class="code-line"><span class="ln">430</span><span class="src">      currentImage: baseImage</span></div>
+<div class="code-line"><span class="ln">431</span><span class="src">        ? {</span></div>
+<div class="code-line"><span class="ln">432</span><span class="src">            name: 'studio-active-image.png',</span></div>
+<div class="code-line"><span class="ln">433</span><span class="src">            width: baseImage.naturalWidth || baseImage.width,</span></div>
+<div class="code-line"><span class="ln">434</span><span class="src">            height: baseImage.naturalHeight || baseImage.height,</span></div>
+<div class="code-line"><span class="ln">435</span><span class="src">            dataUrl: baseImage.src,</span></div>
+<div class="code-line"><span class="ln">436</span><span class="src">          }</span></div>
+<div class="code-line"><span class="ln">437</span><span class="src">        : null,</span></div>
+<div class="code-line"><span class="ln">438</span><span class="src">      canvasElement: studioCanvasRef.current,</span></div>
+<div class="code-line"><span class="ln">439</span><span class="src">    });</span></div>
+<div class="code-line"><span class="ln">440</span><span class="src">    soundEngine.playPassSound();</span></div>
+<div class="code-line"><span class="ln">441</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">442</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">443</span><span class="src">  const handleUploadUserImage = (file: File) =&gt; {</span></div>
+<div class="code-line"><span class="ln">444</span><span class="src">    const reader = new FileReader();</span></div>
+<div class="code-line"><span class="ln">445</span><span class="src">    reader.onload = (e) =&gt; {</span></div>
+<div class="code-line"><span class="ln">446</span><span class="src">      if (e.target?.result) {</span></div>
+<div class="code-line"><span class="ln">447</span><span class="src">        const img = new Image();</span></div>
+<div class="code-line"><span class="ln">448</span><span class="src">        img.onload = () =&gt; setBaseImage(img);</span></div>
+<div class="code-line"><span class="ln">449</span><span class="src">        img.src = e.target.result as string;</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 9 of 20 (Full Codebase Page 9 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART I — FIRST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">450</span><span class="src">      }</span></div>
+<div class="code-line"><span class="ln">451</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">452</span><span class="src">    reader.readAsDataURL(file);</span></div>
+<div class="code-line"><span class="ln">453</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">454</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">455</span><span class="src">  const handleClearImage = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">456</span><span class="src">    setBaseImage(null);</span></div>
+<div class="code-line"><span class="ln">457</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">458</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">459</span><span class="src">  const handleUploadUserLogo = (file: File) =&gt; {</span></div>
+<div class="code-line"><span class="ln">460</span><span class="src">    const reader = new FileReader();</span></div>
+<div class="code-line"><span class="ln">461</span><span class="src">    reader.onload = (e) =&gt; {</span></div>
+<div class="code-line"><span class="ln">462</span><span class="src">      if (e.target?.result) {</span></div>
+<div class="code-line"><span class="ln">463</span><span class="src">        const img = new Image();</span></div>
+<div class="code-line"><span class="ln">464</span><span class="src">        img.onload = () =&gt; {</span></div>
+<div class="code-line"><span class="ln">465</span><span class="src">          setCustomLogoImage(img);</span></div>
+<div class="code-line"><span class="ln">466</span><span class="src">          setLogoConfig((prev) =&gt; ({</span></div>
+<div class="code-line"><span class="ln">467</span><span class="src">            ...prev,</span></div>
+<div class="code-line"><span class="ln">468</span><span class="src">            aspectRatio: img.naturalWidth / (img.naturalHeight || 1),</span></div>
+<div class="code-line"><span class="ln">469</span><span class="src">          }));</span></div>
+<div class="code-line"><span class="ln">470</span><span class="src">        };</span></div>
+<div class="code-line"><span class="ln">471</span><span class="src">        img.src = e.target.result as string;</span></div>
+<div class="code-line"><span class="ln">472</span><span class="src">      }</span></div>
+<div class="code-line"><span class="ln">473</span><span class="src">    };</span></div>
+<div class="code-line"><span class="ln">474</span><span class="src">    reader.readAsDataURL(file);</span></div>
+<div class="code-line"><span class="ln">475</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">476</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">477</span><span class="src">  const handleApplyPreset = (presetId: string) =&gt; {</span></div>
+<div class="code-line"><span class="ln">478</span><span class="src">    const preset = DEFAULT_PRESETS.find((p) =&gt; p.id === presetId);</span></div>
+<div class="code-line"><span class="ln">479</span><span class="src">    if (!preset) return;</span></div>
+<div class="code-line"><span class="ln">480</span><span class="src">    setWatermarkType(preset.type);</span></div>
+<div class="code-line"><span class="ln">481</span><span class="src">    setTextConfig({ ...preset.textConfig });</span></div>
+<div class="code-line"><span class="ln">482</span><span class="src">    setPositionConfig({ ...preset.positionConfig });</span></div>
+<div class="code-line"><span class="ln">483</span><span class="src">    setForensics({ ...preset.forensics });</span></div>
+<div class="code-line"><span class="ln">484</span><span class="src">  };</span></div>
+<div class="code-line"><span class="ln">485</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">486</span><span class="src">  // Undo / Redo history stack</span></div>
+<div class="code-line"><span class="ln">487</span><span class="src">  const [historyStack, setHistoryStack] = useState&lt;Array&lt;{</span></div>
+<div class="code-line"><span class="ln">488</span><span class="src">    watermarkType: WatermarkType;</span></div>
+<div class="code-line"><span class="ln">489</span><span class="src">    textConfig: TextWatermarkConfig;</span></div>
+<div class="code-line"><span class="ln">490</span><span class="src">    positionConfig: PositionConfig;</span></div>
+<div class="code-line"><span class="ln">491</span><span class="src">    forensics: ForensicSecurityConfig;</span></div>
+<div class="code-line"><span class="ln">492</span><span class="src">  }&gt;&gt;([]);</span></div>
+<div class="code-line"><span class="ln">493</span><span class="src">  const [historyPointer, setHistoryPointer] = useState&lt;number&gt;(-1);</span></div>
+<div class="code-line"><span class="ln">494</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">495</span><span class="src">  const pushHistory = (snapshot: {</span></div>
+<div class="code-line"><span class="ln">496</span><span class="src">    watermarkType: WatermarkType;</span></div>
+<div class="code-line"><span class="ln">497</span><span class="src">    textConfig: TextWatermarkConfig;</span></div>
+<div class="code-line"><span class="ln">498</span><span class="src">    positionConfig: PositionConfig;</span></div>
+<div class="code-line"><span class="ln">499</span><span class="src">    forensics: ForensicSecurityConfig;</span></div>
+<div class="code-line"><span class="ln">500</span><span class="src">  }) =&gt; {</span></div>
+<div class="code-line"><span class="ln">501</span><span class="src">    setHistoryStack((prev) =&gt; {</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 10 of 20 (Full Codebase Page 10 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln"></span><span class="src">y-between"&gt;</span></div>
+<div class="code-line"><span class="ln">1303</span><span class="src">                &lt;span className="text-neutral-300"&gt;Cycle Metallic Foil&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1304</span><span class="src">                &lt;span className="px-2 py-0.5 rounded bg-black/60 font-mono text-amber-300 border border-w</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">hite/20 font-bold"&gt;F Key&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1305</span><span class="src">              &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1306</span><span class="src">              &lt;div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justif</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">y-between"&gt;</span></div>
+<div class="code-line"><span class="ln">1307</span><span class="src">                &lt;span className="text-neutral-300"&gt;Reset View Fit&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1308</span><span class="src">                &lt;span className="px-2 py-0.5 rounded bg-black/60 font-mono text-amber-300 border border-w</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">hite/20 font-bold"&gt;0 Key&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1309</span><span class="src">              &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1310</span><span class="src">              &lt;div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justif</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">y-between"&gt;</span></div>
+<div class="code-line"><span class="ln">1311</span><span class="src">                &lt;span className="text-neutral-300"&gt;Zoom In / Out&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1312</span><span class="src">                &lt;span className="px-2 py-0.5 rounded bg-black/60 font-mono text-amber-300 border border-w</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">hite/20 font-bold"&gt;+ / - Keys&lt;/span&gt;</span></div>
+<div class="code-line"><span class="ln">1313</span><span class="src">              &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1314</span><span class="src">            &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1315</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">1316</span><span class="src">            &lt;div className="mt-5 pt-3 border-t border-white/10 flex justify-end"&gt;</span></div>
+<div class="code-line"><span class="ln">1317</span><span class="src">              &lt;button</span></div>
+<div class="code-line"><span class="ln">1318</span><span class="src">                onClick={() =&gt; setIsShortcutsOpen(false)}</span></div>
+<div class="code-line"><span class="ln">1319</span><span class="src">                className="px-4 py-1.5 rounded-xl bg-white text-neutral-950 font-semibold text-xs cursor-</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">pointer hover:bg-neutral-200"</span></div>
+<div class="code-line"><span class="ln">1320</span><span class="src">              &gt;</span></div>
+<div class="code-line"><span class="ln">1321</span><span class="src">                Close</span></div>
+<div class="code-line"><span class="ln">1322</span><span class="src">              &lt;/button&gt;</span></div>
+<div class="code-line"><span class="ln">1323</span><span class="src">            &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1324</span><span class="src">          &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1325</span><span class="src">        &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1326</span><span class="src">      )}</span></div>
+<div class="code-line"><span class="ln">1327</span><span class="src">    &lt;/div&gt;</span></div>
+<div class="code-line"><span class="ln">1328</span><span class="src">  );</span></div>
+<div class="code-line"><span class="ln">1329</span><span class="src">};</span></div>
+<div class="code-line"><span class="ln">1330</span><span class="src"> </span></div>
+<div class="file-banner">FILE: server.ts (73 lines)</div>
+<div class="code-line"><span class="ln">1</span><span class="src">import express from 'express';</span></div>
+<div class="code-line"><span class="ln">2</span><span class="src">import dotenv from 'dotenv';</span></div>
+<div class="code-line"><span class="ln">3</span><span class="src">import path from 'path';</span></div>
+<div class="code-line"><span class="ln">4</span><span class="src">import fs from 'fs';</span></div>
+<div class="code-line"><span class="ln">5</span><span class="src">import { fileURLToPath } from 'url';</span></div>
+<div class="code-line"><span class="ln">6</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">7</span><span class="src">dotenv.config();</span></div>
+<div class="code-line"><span class="ln">8</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">9</span><span class="src">const __filename = fileURLToPath(import.meta.url);</span></div>
+<div class="code-line"><span class="ln">10</span><span class="src">const __dirname = path.dirname(__filename);</span></div>
+<div class="code-line"><span class="ln">11</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">12</span><span class="src">const app = express();</span></div>
+<div class="code-line"><span class="ln">13</span><span class="src">const PORT = process.env.PORT || 3000;</span></div>
+<div class="code-line"><span class="ln">14</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">15</span><span class="src">app.use(express.json({ limit: '25mb' }));</span></div>
+<div class="code-line"><span class="ln">16</span><span class="src"> </span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 11 of 20 (Full Codebase Page 537 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">17</span><span class="src">// Health check endpoints for Cloud Run liveness and readiness probes</span></div>
+<div class="code-line"><span class="ln">18</span><span class="src">app.get(['/health', '/api/health'], (_req, res) =&gt; {</span></div>
+<div class="code-line"><span class="ln">19</span><span class="src">  res.status(200).json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });</span></div>
+<div class="code-line"><span class="ln">20</span><span class="src">});</span></div>
+<div class="code-line"><span class="ln">21</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">22</span><span class="src">// Prevent unhandled errors from crashing the dev server process</span></div>
+<div class="code-line"><span class="ln">23</span><span class="src">process.on('uncaughtException', (err) =&gt; {</span></div>
+<div class="code-line"><span class="ln">24</span><span class="src">  console.error('Uncaught exception:', err);</span></div>
+<div class="code-line"><span class="ln">25</span><span class="src">});</span></div>
+<div class="code-line"><span class="ln">26</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">27</span><span class="src">process.on('unhandledRejection', (reason) =&gt; {</span></div>
+<div class="code-line"><span class="ln">28</span><span class="src">  console.error('Unhandled rejection:', reason);</span></div>
+<div class="code-line"><span class="ln">29</span><span class="src">});</span></div>
+<div class="code-line"><span class="ln">30</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">31</span><span class="src">async function startServer() {</span></div>
+<div class="code-line"><span class="ln">32</span><span class="src">  const distPath = path.join(__dirname, 'dist');</span></div>
+<div class="code-line"><span class="ln">33</span><span class="src">  const isProduction = process.env.NODE_ENV === 'production';</span></div>
+<div class="code-line"><span class="ln">34</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">35</span><span class="src">  if (isProduction &amp;&amp; fs.existsSync(distPath)) {</span></div>
+<div class="code-line"><span class="ln">36</span><span class="src">    app.use(</span></div>
+<div class="code-line"><span class="ln">37</span><span class="src">      express.static(distPath, {</span></div>
+<div class="code-line"><span class="ln">38</span><span class="src">        setHeaders: (res, filePath) =&gt; {</span></div>
+<div class="code-line"><span class="ln">39</span><span class="src">          if (filePath.endsWith('.html')) {</span></div>
+<div class="code-line"><span class="ln">40</span><span class="src">            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');</span></div>
+<div class="code-line"><span class="ln">41</span><span class="src">          }</span></div>
+<div class="code-line"><span class="ln">42</span><span class="src">        },</span></div>
+<div class="code-line"><span class="ln">43</span><span class="src">      })</span></div>
+<div class="code-line"><span class="ln">44</span><span class="src">    );</span></div>
+<div class="code-line"><span class="ln">45</span><span class="src">    app.get('*', (_req, res) =&gt; {</span></div>
+<div class="code-line"><span class="ln">46</span><span class="src">      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');</span></div>
+<div class="code-line"><span class="ln">47</span><span class="src">      res.sendFile(path.join(distPath, 'index.html'));</span></div>
+<div class="code-line"><span class="ln">48</span><span class="src">    });</span></div>
+<div class="code-line"><span class="ln">49</span><span class="src">  } else {</span></div>
+<div class="code-line"><span class="ln">50</span><span class="src">    const { createServer: createViteServer } = await import('vite');</span></div>
+<div class="code-line"><span class="ln">51</span><span class="src">    const vite = await createViteServer({</span></div>
+<div class="code-line"><span class="ln">52</span><span class="src">      server: { middlewareMode: true },</span></div>
+<div class="code-line"><span class="ln">53</span><span class="src">      appType: 'spa',</span></div>
+<div class="code-line"><span class="ln">54</span><span class="src">    });</span></div>
+<div class="code-line"><span class="ln">55</span><span class="src">    app.use(vite.middlewares);</span></div>
+<div class="code-line"><span class="ln">56</span><span class="src">  }</span></div>
+<div class="code-line"><span class="ln">57</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">58</span><span class="src">  const server = app.listen(Number(PORT), '0.0.0.0', () =&gt; {</span></div>
+<div class="code-line"><span class="ln">59</span><span class="src">    console.log(`Server running on http://0.0.0.0:${PORT} (mode: ${isProduction ? 'production' : 'develop</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">ment'})`);</span></div>
+<div class="code-line"><span class="ln">60</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">61</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">62</span><span class="src">  // Graceful termination for Cloud Run container lifecycle</span></div>
+<div class="code-line"><span class="ln">63</span><span class="src">  process.on('SIGTERM', () =&gt; {</span></div>
+<div class="code-line"><span class="ln">64</span><span class="src">    console.log('SIGTERM signal received: closing HTTP server');</span></div>
+<div class="code-line"><span class="ln">65</span><span class="src">    server.close(() =&gt; {</span></div>
+<div class="code-line"><span class="ln">66</span><span class="src">      console.log('HTTP server closed cleanly');</span></div>
+<div class="code-line"><span class="ln">67</span><span class="src">      process.exit(0);</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 12 of 20 (Full Codebase Page 538 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">68</span><span class="src">    });</span></div>
+<div class="code-line"><span class="ln">69</span><span class="src">  });</span></div>
+<div class="code-line"><span class="ln">70</span><span class="src">}</span></div>
+<div class="code-line"><span class="ln">71</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">72</span><span class="src">startServer();</span></div>
+<div class="code-line"><span class="ln">73</span><span class="src"> </span></div>
+<div class="file-banner">FILE: firestore.rules (372 lines)</div>
+<div class="code-line"><span class="ln">1</span><span class="src">rules_version = '2';</span></div>
+<div class="code-line"><span class="ln">2</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">3</span><span class="src">service cloud.firestore {</span></div>
+<div class="code-line"><span class="ln">4</span><span class="src">  match /databases/{database}/documents {</span></div>
+<div class="code-line"><span class="ln">5</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">6</span><span class="src">    // Global default-deny safety net</span></div>
+<div class="code-line"><span class="ln">7</span><span class="src">    match /{document=**} {</span></div>
+<div class="code-line"><span class="ln">8</span><span class="src">      allow read, write: if false;</span></div>
+<div class="code-line"><span class="ln">9</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">10</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">11</span><span class="src">    // Reusable hardened global helpers</span></div>
+<div class="code-line"><span class="ln">12</span><span class="src">    function isValidId(id) {</span></div>
+<div class="code-line"><span class="ln">13</span><span class="src">      return id is string &amp;&amp; id.size() &gt;= 1 &amp;&amp; id.size() &lt;= 128 &amp;&amp; id.matches('^[a-zA-Z0-9_\\-]+$');</span></div>
+<div class="code-line"><span class="ln">14</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">15</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">16</span><span class="src">    function incoming() {</span></div>
+<div class="code-line"><span class="ln">17</span><span class="src">      return request.resource.data;</span></div>
+<div class="code-line"><span class="ln">18</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">19</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">20</span><span class="src">    function existing() {</span></div>
+<div class="code-line"><span class="ln">21</span><span class="src">      return resource.data;</span></div>
+<div class="code-line"><span class="ln">22</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">23</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">24</span><span class="src">    function isSignedIn() {</span></div>
+<div class="code-line"><span class="ln">25</span><span class="src">      return request.auth != null;</span></div>
+<div class="code-line"><span class="ln">26</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">27</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">28</span><span class="src">    function isVerifiedUser() {</span></div>
+<div class="code-line"><span class="ln">29</span><span class="src">      return isSignedIn() &amp;&amp; request.auth.token.email_verified == true;</span></div>
+<div class="code-line"><span class="ln">30</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">31</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">32</span><span class="src">    function isOwner(userId) {</span></div>
+<div class="code-line"><span class="ln">33</span><span class="src">      return isVerifiedUser() &amp;&amp; request.auth.uid == userId;</span></div>
+<div class="code-line"><span class="ln">34</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">35</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">36</span><span class="src">    // Verified System Admin check (pure token evaluation — zero get()/exists() in list rules)</span></div>
+<div class="code-line"><span class="ln">37</span><span class="src">    function isAdmin() {</span></div>
+<div class="code-line"><span class="ln">38</span><span class="src">      return isVerifiedUser() &amp;&amp; request.auth.token.email == 'nsmxa45vikram@gmail.com';</span></div>
+<div class="code-line"><span class="ln">39</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">40</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">41</span><span class="src">    // 1. Validation Blueprint: UserProfile</span></div>
+<div class="code-line"><span class="ln">42</span><span class="src">    function isValidUserProfile(data) {</span></div>
+<div class="code-line"><span class="ln">43</span><span class="src">      return data.keys().hasAll(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])</span></div>
+<div class="code-line"><span class="ln">44</span><span class="src">        &amp;&amp; data.keys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">45</span><span class="src">          'uid',</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 13 of 20 (Full Codebase Page 539 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">46</span><span class="src">          'displayName',</span></div>
+<div class="code-line"><span class="ln">47</span><span class="src">          'email',</span></div>
+<div class="code-line"><span class="ln">48</span><span class="src">          'photoURL',</span></div>
+<div class="code-line"><span class="ln">49</span><span class="src">          'provider',</span></div>
+<div class="code-line"><span class="ln">50</span><span class="src">          'organization',</span></div>
+<div class="code-line"><span class="ln">51</span><span class="src">          'preferredGradientId',</span></div>
+<div class="code-line"><span class="ln">52</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">53</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">54</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">55</span><span class="src">        &amp;&amp; isValidId(data.uid)</span></div>
+<div class="code-line"><span class="ln">56</span><span class="src">        &amp;&amp; data.uid == request.auth.uid</span></div>
+<div class="code-line"><span class="ln">57</span><span class="src">        &amp;&amp; data.displayName is string</span></div>
+<div class="code-line"><span class="ln">58</span><span class="src">        &amp;&amp; data.displayName.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">59</span><span class="src">        &amp;&amp; data.displayName.size() &lt;= 100</span></div>
+<div class="code-line"><span class="ln">60</span><span class="src">        &amp;&amp; data.email is string</span></div>
+<div class="code-line"><span class="ln">61</span><span class="src">        &amp;&amp; data.email.size() &gt;= 3</span></div>
+<div class="code-line"><span class="ln">62</span><span class="src">        &amp;&amp; data.email.size() &lt;= 254</span></div>
+<div class="code-line"><span class="ln">63</span><span class="src">        &amp;&amp; data.email == request.auth.token.email</span></div>
+<div class="code-line"><span class="ln">64</span><span class="src">        &amp;&amp; data.provider is string</span></div>
+<div class="code-line"><span class="ln">65</span><span class="src">        &amp;&amp; data.provider.size() &lt;= 32</span></div>
+<div class="code-line"><span class="ln">66</span><span class="src">        &amp;&amp; data.provider in ['google.com', 'github.com']</span></div>
+<div class="code-line"><span class="ln">67</span><span class="src">        &amp;&amp; (!('photoURL' in data) || (data.photoURL is string &amp;&amp; data.photoURL.size() &lt;= 500 &amp;&amp; (data.pho</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">toURL == '' || data.photoURL.matches('^https://.*'))))</span></div>
+<div class="code-line"><span class="ln">68</span><span class="src">        &amp;&amp; (!('organization' in data) || (data.organization is string &amp;&amp; data.organization.size() &lt;= 120)</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">)</span></div>
+<div class="code-line"><span class="ln">69</span><span class="src">        &amp;&amp; (!('preferredGradientId' in data) || (data.preferredGradientId is string &amp;&amp; data.preferredGrad</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">ientId.size() &lt;= 64))</span></div>
+<div class="code-line"><span class="ln">70</span><span class="src">        &amp;&amp; data.createdAt is timestamp</span></div>
+<div class="code-line"><span class="ln">71</span><span class="src">        &amp;&amp; data.updatedAt is timestamp;</span></div>
+<div class="code-line"><span class="ln">72</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">73</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">74</span><span class="src">    // 2. Validation Blueprint: IssuedCertificate</span></div>
+<div class="code-line"><span class="ln">75</span><span class="src">    function isValidIssuedCertificate(data) {</span></div>
+<div class="code-line"><span class="ln">76</span><span class="src">      return data.keys().hasAll([</span></div>
+<div class="code-line"><span class="ln">77</span><span class="src">          'certId',</span></div>
+<div class="code-line"><span class="ln">78</span><span class="src">          'issuerUid',</span></div>
+<div class="code-line"><span class="ln">79</span><span class="src">          'issuerOrg',</span></div>
+<div class="code-line"><span class="ln">80</span><span class="src">          'recipientName',</span></div>
+<div class="code-line"><span class="ln">81</span><span class="src">          'securityLevel',</span></div>
+<div class="code-line"><span class="ln">82</span><span class="src">          'format',</span></div>
+<div class="code-line"><span class="ln">83</span><span class="src">          'status',</span></div>
+<div class="code-line"><span class="ln">84</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">85</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">86</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">87</span><span class="src">        &amp;&amp; data.keys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">88</span><span class="src">          'certId',</span></div>
+<div class="code-line"><span class="ln">89</span><span class="src">          'issuerUid',</span></div>
+<div class="code-line"><span class="ln">90</span><span class="src">          'issuerOrg',</span></div>
+<div class="code-line"><span class="ln">91</span><span class="src">          'recipientName',</span></div>
+<div class="code-line"><span class="ln">92</span><span class="src">          'sha256Digest',</span></div>
+<div class="code-line"><span class="ln">93</span><span class="src">          'honeytokenCanaryId',</span></div>
+<div class="code-line"><span class="ln">94</span><span class="src">          'securityLevel',</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 14 of 20 (Full Codebase Page 540 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">95</span><span class="src">          'format',</span></div>
+<div class="code-line"><span class="ln">96</span><span class="src">          'status',</span></div>
+<div class="code-line"><span class="ln">97</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">98</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">99</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">100</span><span class="src">        &amp;&amp; data.certId is string</span></div>
+<div class="code-line"><span class="ln">101</span><span class="src">        &amp;&amp; data.certId.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">102</span><span class="src">        &amp;&amp; data.certId.size() &lt;= 80</span></div>
+<div class="code-line"><span class="ln">103</span><span class="src">        &amp;&amp; isValidId(data.issuerUid)</span></div>
+<div class="code-line"><span class="ln">104</span><span class="src">        &amp;&amp; data.issuerOrg is string</span></div>
+<div class="code-line"><span class="ln">105</span><span class="src">        &amp;&amp; data.issuerOrg.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">106</span><span class="src">        &amp;&amp; data.issuerOrg.size() &lt;= 120</span></div>
+<div class="code-line"><span class="ln">107</span><span class="src">        &amp;&amp; data.recipientName is string</span></div>
+<div class="code-line"><span class="ln">108</span><span class="src">        &amp;&amp; data.recipientName.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">109</span><span class="src">        &amp;&amp; data.recipientName.size() &lt;= 120</span></div>
+<div class="code-line"><span class="ln">110</span><span class="src">        &amp;&amp; (!('sha256Digest' in data) || (data.sha256Digest is string &amp;&amp; data.sha256Digest.size() &lt;= 128)</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">)</span></div>
+<div class="code-line"><span class="ln">111</span><span class="src">        &amp;&amp; (!('honeytokenCanaryId' in data) || (data.honeytokenCanaryId is string &amp;&amp; data.honeytokenCanar</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">yId.size() &lt;= 64))</span></div>
+<div class="code-line"><span class="ln">112</span><span class="src">        &amp;&amp; data.securityLevel is string</span></div>
+<div class="code-line"><span class="ln">113</span><span class="src">        &amp;&amp; data.securityLevel in ['standard', 'tamper-evident', 'high-forensic', 'military-immune']</span></div>
+<div class="code-line"><span class="ln">114</span><span class="src">        &amp;&amp; data.format is string</span></div>
+<div class="code-line"><span class="ln">115</span><span class="src">        &amp;&amp; data.format in ['png', 'webp', 'avif', 'jpeg', 'batch_zip']</span></div>
+<div class="code-line"><span class="ln">116</span><span class="src">        &amp;&amp; data.status is string</span></div>
+<div class="code-line"><span class="ln">117</span><span class="src">        &amp;&amp; data.status in ['active', 'revoked']</span></div>
+<div class="code-line"><span class="ln">118</span><span class="src">        &amp;&amp; data.createdAt is timestamp</span></div>
+<div class="code-line"><span class="ln">119</span><span class="src">        &amp;&amp; data.updatedAt is timestamp;</span></div>
+<div class="code-line"><span class="ln">120</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">121</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">122</span><span class="src">    // 3. Validation Blueprint: ForensicAlert</span></div>
+<div class="code-line"><span class="ln">123</span><span class="src">    function isValidForensicAlert(data) {</span></div>
+<div class="code-line"><span class="ln">124</span><span class="src">      return data.keys().hasAll([</span></div>
+<div class="code-line"><span class="ln">125</span><span class="src">          'alertId',</span></div>
+<div class="code-line"><span class="ln">126</span><span class="src">          'actorUid',</span></div>
+<div class="code-line"><span class="ln">127</span><span class="src">          'actorEmail',</span></div>
+<div class="code-line"><span class="ln">128</span><span class="src">          'actorDisplayName',</span></div>
+<div class="code-line"><span class="ln">129</span><span class="src">          'actorProvider',</span></div>
+<div class="code-line"><span class="ln">130</span><span class="src">          'certId',</span></div>
+<div class="code-line"><span class="ln">131</span><span class="src">          'verdict',</span></div>
+<div class="code-line"><span class="ln">132</span><span class="src">          'severity',</span></div>
+<div class="code-line"><span class="ln">133</span><span class="src">          'sourceModule',</span></div>
+<div class="code-line"><span class="ln">134</span><span class="src">          'matchScore',</span></div>
+<div class="code-line"><span class="ln">135</span><span class="src">          'tamperedSectors',</span></div>
+<div class="code-line"><span class="ln">136</span><span class="src">          'tamperSummary',</span></div>
+<div class="code-line"><span class="ln">137</span><span class="src">          'status',</span></div>
+<div class="code-line"><span class="ln">138</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">139</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">140</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">141</span><span class="src">        &amp;&amp; data.keys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">142</span><span class="src">          'alertId',</span></div>
+<div class="code-line"><span class="ln">143</span><span class="src">          'actorUid',</span></div>
+<div class="code-line"><span class="ln">144</span><span class="src">          'actorEmail',</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 15 of 20 (Full Codebase Page 541 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">145</span><span class="src">          'actorDisplayName',</span></div>
+<div class="code-line"><span class="ln">146</span><span class="src">          'actorProvider',</span></div>
+<div class="code-line"><span class="ln">147</span><span class="src">          'certId',</span></div>
+<div class="code-line"><span class="ln">148</span><span class="src">          'verdict',</span></div>
+<div class="code-line"><span class="ln">149</span><span class="src">          'severity',</span></div>
+<div class="code-line"><span class="ln">150</span><span class="src">          'sourceModule',</span></div>
+<div class="code-line"><span class="ln">151</span><span class="src">          'matchScore',</span></div>
+<div class="code-line"><span class="ln">152</span><span class="src">          'tamperedSectors',</span></div>
+<div class="code-line"><span class="ln">153</span><span class="src">          'tamperSummary',</span></div>
+<div class="code-line"><span class="ln">154</span><span class="src">          'honeytokenCanaryId',</span></div>
+<div class="code-line"><span class="ln">155</span><span class="src">          'originalIssuerOrg',</span></div>
+<div class="code-line"><span class="ln">156</span><span class="src">          'originalIssuerUid',</span></div>
+<div class="code-line"><span class="ln">157</span><span class="src">          'status',</span></div>
+<div class="code-line"><span class="ln">158</span><span class="src">          'adminNote',</span></div>
+<div class="code-line"><span class="ln">159</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">160</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">161</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">162</span><span class="src">        &amp;&amp; isValidId(data.alertId)</span></div>
+<div class="code-line"><span class="ln">163</span><span class="src">        &amp;&amp; isValidId(data.actorUid)</span></div>
+<div class="code-line"><span class="ln">164</span><span class="src">        &amp;&amp; data.actorEmail is string</span></div>
+<div class="code-line"><span class="ln">165</span><span class="src">        &amp;&amp; data.actorEmail.size() &gt;= 3</span></div>
+<div class="code-line"><span class="ln">166</span><span class="src">        &amp;&amp; data.actorEmail.size() &lt;= 254</span></div>
+<div class="code-line"><span class="ln">167</span><span class="src">        &amp;&amp; data.actorDisplayName is string</span></div>
+<div class="code-line"><span class="ln">168</span><span class="src">        &amp;&amp; data.actorDisplayName.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">169</span><span class="src">        &amp;&amp; data.actorDisplayName.size() &lt;= 100</span></div>
+<div class="code-line"><span class="ln">170</span><span class="src">        &amp;&amp; data.actorProvider is string</span></div>
+<div class="code-line"><span class="ln">171</span><span class="src">        &amp;&amp; data.actorProvider in ['google.com', 'github.com']</span></div>
+<div class="code-line"><span class="ln">172</span><span class="src">        &amp;&amp; data.certId is string</span></div>
+<div class="code-line"><span class="ln">173</span><span class="src">        &amp;&amp; data.certId.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">174</span><span class="src">        &amp;&amp; data.certId.size() &lt;= 80</span></div>
+<div class="code-line"><span class="ln">175</span><span class="src">        &amp;&amp; data.verdict is string</span></div>
+<div class="code-line"><span class="ln">176</span><span class="src">        &amp;&amp; data.verdict in ['tampered', 'forged', 'not_found']</span></div>
+<div class="code-line"><span class="ln">177</span><span class="src">        &amp;&amp; data.severity is string</span></div>
+<div class="code-line"><span class="ln">178</span><span class="src">        &amp;&amp; data.severity in ['CRITICAL', 'HIGH', 'MEDIUM']</span></div>
+<div class="code-line"><span class="ln">179</span><span class="src">        &amp;&amp; data.sourceModule is string</span></div>
+<div class="code-line"><span class="ln">180</span><span class="src">        &amp;&amp; data.sourceModule in ['verify', 'batch_audit', 'attack_sim']</span></div>
+<div class="code-line"><span class="ln">181</span><span class="src">        &amp;&amp; data.matchScore is number</span></div>
+<div class="code-line"><span class="ln">182</span><span class="src">        &amp;&amp; data.matchScore &gt;= 0</span></div>
+<div class="code-line"><span class="ln">183</span><span class="src">        &amp;&amp; data.matchScore &lt;= 100</span></div>
+<div class="code-line"><span class="ln">184</span><span class="src">        &amp;&amp; data.tamperedSectors is list</span></div>
+<div class="code-line"><span class="ln">185</span><span class="src">        &amp;&amp; data.tamperedSectors.size() &lt;= 5</span></div>
+<div class="code-line"><span class="ln">186</span><span class="src">        &amp;&amp; data.tamperSummary is string</span></div>
+<div class="code-line"><span class="ln">187</span><span class="src">        &amp;&amp; data.tamperSummary.size() &gt;= 1</span></div>
+<div class="code-line"><span class="ln">188</span><span class="src">        &amp;&amp; data.tamperSummary.size() &lt;= 500</span></div>
+<div class="code-line"><span class="ln">189</span><span class="src">        &amp;&amp; (!('honeytokenCanaryId' in data) || (data.honeytokenCanaryId is string &amp;&amp; data.honeytokenCanar</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">yId.size() &lt;= 64))</span></div>
+<div class="code-line"><span class="ln">190</span><span class="src">        &amp;&amp; (!('originalIssuerOrg' in data) || (data.originalIssuerOrg is string &amp;&amp; data.originalIssuerOrg</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">.size() &lt;= 120))</span></div>
+<div class="code-line"><span class="ln">191</span><span class="src">        &amp;&amp; (!('originalIssuerUid' in data) || (data.originalIssuerUid is string &amp;&amp; data.originalIssuerUid</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">.size() &lt;= 128))</span></div>
+<div class="code-line"><span class="ln">192</span><span class="src">        &amp;&amp; data.status is string</span></div>
+<div class="code-line"><span class="ln">193</span><span class="src">        &amp;&amp; data.status in ['open', 'investigating', 'resolved', 'dismissed']</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 16 of 20 (Full Codebase Page 542 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">194</span><span class="src">        &amp;&amp; (!('adminNote' in data) || (data.adminNote is string &amp;&amp; data.adminNote.size() &lt;= 300))</span></div>
+<div class="code-line"><span class="ln">195</span><span class="src">        &amp;&amp; data.createdAt is timestamp</span></div>
+<div class="code-line"><span class="ln">196</span><span class="src">        &amp;&amp; data.updatedAt is timestamp;</span></div>
+<div class="code-line"><span class="ln">197</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">198</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">199</span><span class="src">    // 4. Validation Blueprint: UserControl</span></div>
+<div class="code-line"><span class="ln">200</span><span class="src">    function isValidUserControl(data) {</span></div>
+<div class="code-line"><span class="ln">201</span><span class="src">      return data.keys().hasAll([</span></div>
+<div class="code-line"><span class="ln">202</span><span class="src">          'uid',</span></div>
+<div class="code-line"><span class="ln">203</span><span class="src">          'suspended',</span></div>
+<div class="code-line"><span class="ln">204</span><span class="src">          'reason',</span></div>
+<div class="code-line"><span class="ln">205</span><span class="src">          'flaggedCount',</span></div>
+<div class="code-line"><span class="ln">206</span><span class="src">          'updatedBy',</span></div>
+<div class="code-line"><span class="ln">207</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">208</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">209</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">210</span><span class="src">        &amp;&amp; data.keys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">211</span><span class="src">          'uid',</span></div>
+<div class="code-line"><span class="ln">212</span><span class="src">          'suspended',</span></div>
+<div class="code-line"><span class="ln">213</span><span class="src">          'reason',</span></div>
+<div class="code-line"><span class="ln">214</span><span class="src">          'flaggedCount',</span></div>
+<div class="code-line"><span class="ln">215</span><span class="src">          'updatedBy',</span></div>
+<div class="code-line"><span class="ln">216</span><span class="src">          'createdAt',</span></div>
+<div class="code-line"><span class="ln">217</span><span class="src">          'updatedAt'</span></div>
+<div class="code-line"><span class="ln">218</span><span class="src">        ])</span></div>
+<div class="code-line"><span class="ln">219</span><span class="src">        &amp;&amp; isValidId(data.uid)</span></div>
+<div class="code-line"><span class="ln">220</span><span class="src">        &amp;&amp; data.suspended is bool</span></div>
+<div class="code-line"><span class="ln">221</span><span class="src">        &amp;&amp; data.reason is string</span></div>
+<div class="code-line"><span class="ln">222</span><span class="src">        &amp;&amp; data.reason.size() &lt;= 300</span></div>
+<div class="code-line"><span class="ln">223</span><span class="src">        &amp;&amp; data.flaggedCount is number</span></div>
+<div class="code-line"><span class="ln">224</span><span class="src">        &amp;&amp; data.flaggedCount &gt;= 0</span></div>
+<div class="code-line"><span class="ln">225</span><span class="src">        &amp;&amp; data.flaggedCount &lt;= 10000</span></div>
+<div class="code-line"><span class="ln">226</span><span class="src">        &amp;&amp; data.updatedBy is string</span></div>
+<div class="code-line"><span class="ln">227</span><span class="src">        &amp;&amp; data.updatedBy.size() &gt;= 3</span></div>
+<div class="code-line"><span class="ln">228</span><span class="src">        &amp;&amp; data.updatedBy.size() &lt;= 254</span></div>
+<div class="code-line"><span class="ln">229</span><span class="src">        &amp;&amp; data.createdAt is timestamp</span></div>
+<div class="code-line"><span class="ln">230</span><span class="src">        &amp;&amp; data.updatedAt is timestamp;</span></div>
+<div class="code-line"><span class="ln">231</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">232</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">233</span><span class="src">    // Private User Profiles — Strict PII Isolation (Owner or Verified Admin only)</span></div>
+<div class="code-line"><span class="ln">234</span><span class="src">    match /users/{userId} {</span></div>
+<div class="code-line"><span class="ln">235</span><span class="src">      allow get: if isSignedIn() &amp;&amp; isValidId(userId) &amp;&amp; (isOwner(userId) || isAdmin());</span></div>
+<div class="code-line"><span class="ln">236</span><span class="src">      allow list: if isAdmin();</span></div>
+<div class="code-line"><span class="ln">237</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">238</span><span class="src">      allow create: if isSignedIn()</span></div>
+<div class="code-line"><span class="ln">239</span><span class="src">        &amp;&amp; isValidId(userId)</span></div>
+<div class="code-line"><span class="ln">240</span><span class="src">        &amp;&amp; isValidUserProfile(incoming())</span></div>
+<div class="code-line"><span class="ln">241</span><span class="src">        &amp;&amp; isOwner(userId)</span></div>
+<div class="code-line"><span class="ln">242</span><span class="src">        &amp;&amp; incoming().uid == userId</span></div>
+<div class="code-line"><span class="ln">243</span><span class="src">        &amp;&amp; incoming().createdAt == request.time</span></div>
+<div class="code-line"><span class="ln">244</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time;</span></div>
+<div class="code-line"><span class="ln">245</span><span class="src"> </span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 17 of 20 (Full Codebase Page 543 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">246</span><span class="src">      allow update: if isSignedIn()</span></div>
+<div class="code-line"><span class="ln">247</span><span class="src">        &amp;&amp; isValidId(userId)</span></div>
+<div class="code-line"><span class="ln">248</span><span class="src">        &amp;&amp; isValidUserProfile(incoming())</span></div>
+<div class="code-line"><span class="ln">249</span><span class="src">        &amp;&amp; isOwner(userId)</span></div>
+<div class="code-line"><span class="ln">250</span><span class="src">        &amp;&amp; incoming().uid == existing().uid</span></div>
+<div class="code-line"><span class="ln">251</span><span class="src">        &amp;&amp; incoming().createdAt == existing().createdAt</span></div>
+<div class="code-line"><span class="ln">252</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time</span></div>
+<div class="code-line"><span class="ln">253</span><span class="src">        &amp;&amp; (</span></div>
+<div class="code-line"><span class="ln">254</span><span class="src">          // Action: Profile &amp; Preference Sync</span></div>
+<div class="code-line"><span class="ln">255</span><span class="src">          incoming().diff(existing()).affectedKeys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">256</span><span class="src">            'displayName',</span></div>
+<div class="code-line"><span class="ln">257</span><span class="src">            'email',</span></div>
+<div class="code-line"><span class="ln">258</span><span class="src">            'photoURL',</span></div>
+<div class="code-line"><span class="ln">259</span><span class="src">            'provider',</span></div>
+<div class="code-line"><span class="ln">260</span><span class="src">            'organization',</span></div>
+<div class="code-line"><span class="ln">261</span><span class="src">            'preferredGradientId',</span></div>
+<div class="code-line"><span class="ln">262</span><span class="src">            'updatedAt'</span></div>
+<div class="code-line"><span class="ln">263</span><span class="src">          ])</span></div>
+<div class="code-line"><span class="ln">264</span><span class="src">        );</span></div>
+<div class="code-line"><span class="ln">265</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">266</span><span class="src">      allow delete: if isSignedIn() &amp;&amp; isValidId(userId) &amp;&amp; isOwner(userId);</span></div>
+<div class="code-line"><span class="ln">267</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">268</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">269</span><span class="src">    // Issued Certificate Registry — Non-PII cryptographic receipt lookup + Admin/Issuer revocation</span></div>
+<div class="code-line"><span class="ln">270</span><span class="src">    match /issued_certificates/{certDocId} {</span></div>
+<div class="code-line"><span class="ln">271</span><span class="src">      allow get: if isVerifiedUser() &amp;&amp; isValidId(certDocId);</span></div>
+<div class="code-line"><span class="ln">272</span><span class="src">      allow list: if isAdmin() || (isVerifiedUser() &amp;&amp; existing().issuerUid == request.auth.uid);</span></div>
+<div class="code-line"><span class="ln">273</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">274</span><span class="src">      allow create: if isVerifiedUser()</span></div>
+<div class="code-line"><span class="ln">275</span><span class="src">        &amp;&amp; isValidId(certDocId)</span></div>
+<div class="code-line"><span class="ln">276</span><span class="src">        &amp;&amp; isValidIssuedCertificate(incoming())</span></div>
+<div class="code-line"><span class="ln">277</span><span class="src">        &amp;&amp; incoming().issuerUid == request.auth.uid</span></div>
+<div class="code-line"><span class="ln">278</span><span class="src">        &amp;&amp; incoming().status == 'active'</span></div>
+<div class="code-line"><span class="ln">279</span><span class="src">        &amp;&amp; incoming().createdAt == request.time</span></div>
+<div class="code-line"><span class="ln">280</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time;</span></div>
+<div class="code-line"><span class="ln">281</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">282</span><span class="src">      allow update: if isVerifiedUser()</span></div>
+<div class="code-line"><span class="ln">283</span><span class="src">        &amp;&amp; isValidId(certDocId)</span></div>
+<div class="code-line"><span class="ln">284</span><span class="src">        &amp;&amp; isValidIssuedCertificate(incoming())</span></div>
+<div class="code-line"><span class="ln">285</span><span class="src">        &amp;&amp; (isAdmin() || existing().issuerUid == request.auth.uid)</span></div>
+<div class="code-line"><span class="ln">286</span><span class="src">        &amp;&amp; incoming().issuerUid == existing().issuerUid</span></div>
+<div class="code-line"><span class="ln">287</span><span class="src">        &amp;&amp; incoming().certId == existing().certId</span></div>
+<div class="code-line"><span class="ln">288</span><span class="src">        &amp;&amp; incoming().createdAt == existing().createdAt</span></div>
+<div class="code-line"><span class="ln">289</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time</span></div>
+<div class="code-line"><span class="ln">290</span><span class="src">        &amp;&amp; (</span></div>
+<div class="code-line"><span class="ln">291</span><span class="src">          // Action: Revoke or Reinstate Certificate</span></div>
+<div class="code-line"><span class="ln">292</span><span class="src">          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])</span></div>
+<div class="code-line"><span class="ln">293</span><span class="src">          &amp;&amp; (existing().status != 'revoked' || isAdmin())</span></div>
+<div class="code-line"><span class="ln">294</span><span class="src">        );</span></div>
+<div class="code-line"><span class="ln">295</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">296</span><span class="src">      allow delete: if isAdmin() &amp;&amp; isValidId(certDocId);</span></div>
+<div class="code-line"><span class="ln">297</span><span class="src">    }</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 18 of 20 (Full Codebase Page 544 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">298</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">299</span><span class="src">    // Real-Time Forensic Tamper &amp; Forgery Alerts — Write-only for verified users (self-attributed), Read</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">/Manage strictly Admin only</span></div>
+<div class="code-line"><span class="ln">300</span><span class="src">    match /forensic_alerts/{alertId} {</span></div>
+<div class="code-line"><span class="ln">301</span><span class="src">      allow get: if isAdmin() &amp;&amp; isValidId(alertId);</span></div>
+<div class="code-line"><span class="ln">302</span><span class="src">      allow list: if isAdmin();</span></div>
+<div class="code-line"><span class="ln">303</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">304</span><span class="src">      allow create: if isVerifiedUser()</span></div>
+<div class="code-line"><span class="ln">305</span><span class="src">        &amp;&amp; isValidId(alertId)</span></div>
+<div class="code-line"><span class="ln">306</span><span class="src">        &amp;&amp; isValidForensicAlert(incoming())</span></div>
+<div class="code-line"><span class="ln">307</span><span class="src">        &amp;&amp; incoming().alertId == alertId</span></div>
+<div class="code-line"><span class="ln">308</span><span class="src">        &amp;&amp; incoming().actorUid == request.auth.uid</span></div>
+<div class="code-line"><span class="ln">309</span><span class="src">        &amp;&amp; incoming().actorEmail == request.auth.token.email</span></div>
+<div class="code-line"><span class="ln">310</span><span class="src">        &amp;&amp; incoming().status == 'open'</span></div>
+<div class="code-line"><span class="ln">311</span><span class="src">        &amp;&amp; (!('adminNote' in incoming()) || incoming().adminNote == '')</span></div>
+<div class="code-line"><span class="ln">312</span><span class="src">        &amp;&amp; incoming().createdAt == request.time</span></div>
+<div class="code-line"><span class="ln">313</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time;</span></div>
+<div class="code-line"><span class="ln">314</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">315</span><span class="src">      allow update: if isAdmin()</span></div>
+<div class="code-line"><span class="ln">316</span><span class="src">        &amp;&amp; isValidId(alertId)</span></div>
+<div class="code-line"><span class="ln">317</span><span class="src">        &amp;&amp; isValidForensicAlert(incoming())</span></div>
+<div class="code-line"><span class="ln">318</span><span class="src">        &amp;&amp; incoming().alertId == existing().alertId</span></div>
+<div class="code-line"><span class="ln">319</span><span class="src">        &amp;&amp; incoming().actorUid == existing().actorUid</span></div>
+<div class="code-line"><span class="ln">320</span><span class="src">        &amp;&amp; incoming().actorEmail == existing().actorEmail</span></div>
+<div class="code-line"><span class="ln">321</span><span class="src">        &amp;&amp; incoming().certId == existing().certId</span></div>
+<div class="code-line"><span class="ln">322</span><span class="src">        &amp;&amp; incoming().verdict == existing().verdict</span></div>
+<div class="code-line"><span class="ln">323</span><span class="src">        &amp;&amp; incoming().createdAt == existing().createdAt</span></div>
+<div class="code-line"><span class="ln">324</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time</span></div>
+<div class="code-line"><span class="ln">325</span><span class="src">        &amp;&amp; (</span></div>
+<div class="code-line"><span class="ln">326</span><span class="src">          // Action: Admin Incident Triage</span></div>
+<div class="code-line"><span class="ln">327</span><span class="src">          incoming().diff(existing()).affectedKeys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">328</span><span class="src">            'status',</span></div>
+<div class="code-line"><span class="ln">329</span><span class="src">            'adminNote',</span></div>
+<div class="code-line"><span class="ln">330</span><span class="src">            'updatedAt'</span></div>
+<div class="code-line"><span class="ln">331</span><span class="src">          ])</span></div>
+<div class="code-line"><span class="ln">332</span><span class="src">        );</span></div>
+<div class="code-line"><span class="ln">333</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">334</span><span class="src">      allow delete: if isAdmin() &amp;&amp; isValidId(alertId);</span></div>
+<div class="code-line"><span class="ln">335</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">336</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">337</span><span class="src">    // Admin User Access Controls (Suspension / Flagging) — Users can read own gate; strictly Admin-manag</span></div>
+<div class="code-line"><span class="ln"></span><span class="src">ed writes</span></div>
+<div class="code-line"><span class="ln">338</span><span class="src">    match /user_controls/{userId} {</span></div>
+<div class="code-line"><span class="ln">339</span><span class="src">      allow get: if isSignedIn() &amp;&amp; isValidId(userId) &amp;&amp; (isOwner(userId) || isAdmin());</span></div>
+<div class="code-line"><span class="ln">340</span><span class="src">      allow list: if isAdmin();</span></div>
+<div class="code-line"><span class="ln">341</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">342</span><span class="src">      allow create: if isAdmin()</span></div>
+<div class="code-line"><span class="ln">343</span><span class="src">        &amp;&amp; isValidId(userId)</span></div>
+<div class="code-line"><span class="ln">344</span><span class="src">        &amp;&amp; isValidUserControl(incoming())</span></div>
+<div class="code-line"><span class="ln">345</span><span class="src">        &amp;&amp; incoming().uid == userId</span></div>
+<div class="code-line"><span class="ln">346</span><span class="src">        &amp;&amp; incoming().updatedBy == request.auth.token.email</span></div>
+<div class="code-line"><span class="ln">347</span><span class="src">        &amp;&amp; incoming().createdAt == request.time</span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 19 of 20 (Full Codebase Page 545 of 546)</span>
+    </footer>
+  </section>
+
+  <section class="a4-page">
+    <header class="page-head">
+      <div class="head-left">
+        <div class="work-title">MARKSECURE STUDIO — ORIGINAL SOURCE CODE EXCERPT</div>
+        <div class="work-sub">PART II — LAST 10 PAGES OF SOURCE CODE (RULE 70(5)) · Unredacted · Computer Software (Literary Work)</div>
+      </div>
+      <div class="head-right">
+        <div>Form XIV · Rule 70(5)</div>
+        <div>Author/Owner: Vikram Swaroop Reddy</div>
+      </div>
+    </header>
+    <main class="code-body">
+<div class="code-line"><span class="ln">348</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time;</span></div>
+<div class="code-line"><span class="ln">349</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">350</span><span class="src">      allow update: if isAdmin()</span></div>
+<div class="code-line"><span class="ln">351</span><span class="src">        &amp;&amp; isValidId(userId)</span></div>
+<div class="code-line"><span class="ln">352</span><span class="src">        &amp;&amp; isValidUserControl(incoming())</span></div>
+<div class="code-line"><span class="ln">353</span><span class="src">        &amp;&amp; incoming().uid == existing().uid</span></div>
+<div class="code-line"><span class="ln">354</span><span class="src">        &amp;&amp; incoming().createdAt == existing().createdAt</span></div>
+<div class="code-line"><span class="ln">355</span><span class="src">        &amp;&amp; incoming().updatedBy == request.auth.token.email</span></div>
+<div class="code-line"><span class="ln">356</span><span class="src">        &amp;&amp; incoming().updatedAt == request.time</span></div>
+<div class="code-line"><span class="ln">357</span><span class="src">        &amp;&amp; (</span></div>
+<div class="code-line"><span class="ln">358</span><span class="src">          // Action: Admin Suspend / Reinstate User</span></div>
+<div class="code-line"><span class="ln">359</span><span class="src">          incoming().diff(existing()).affectedKeys().hasOnly([</span></div>
+<div class="code-line"><span class="ln">360</span><span class="src">            'suspended',</span></div>
+<div class="code-line"><span class="ln">361</span><span class="src">            'reason',</span></div>
+<div class="code-line"><span class="ln">362</span><span class="src">            'flaggedCount',</span></div>
+<div class="code-line"><span class="ln">363</span><span class="src">            'updatedBy',</span></div>
+<div class="code-line"><span class="ln">364</span><span class="src">            'updatedAt'</span></div>
+<div class="code-line"><span class="ln">365</span><span class="src">          ])</span></div>
+<div class="code-line"><span class="ln">366</span><span class="src">        );</span></div>
+<div class="code-line"><span class="ln">367</span><span class="src"> </span></div>
+<div class="code-line"><span class="ln">368</span><span class="src">      allow delete: if isAdmin() &amp;&amp; isValidId(userId);</span></div>
+<div class="code-line"><span class="ln">369</span><span class="src">    }</span></div>
+<div class="code-line"><span class="ln">370</span><span class="src">  }</span></div>
+<div class="code-line"><span class="ln">371</span><span class="src">}</span></div>
+<div class="code-line"><span class="ln">372</span><span class="src"> </span></div>
+    </main>
+    <footer class="page-foot">
+      <span>© 2026 Vikram Swaroop Reddy · MarkSecure Studio (https://marksecurestudio.ai.studio/)</span>
+      <span>Excerpt Page 20 of 20 (Full Codebase Page 546 of 546)</span>
+    </footer>
+  </section>
+</body>
+</html>

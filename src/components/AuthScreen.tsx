@@ -15,23 +15,25 @@ import {
 import { WebGradient, WEB_GRADIENTS, saveWebGradient } from '../engine/webGradients';
 import { useAuth } from '../contexts/AuthContext';
 import { soundEngine } from '../engine/soundEngine';
+import type { LegalTab } from './LegalModal';
 
 interface AuthScreenProps {
   activeGradient: WebGradient;
   onSelectGradient: (gradient: WebGradient) => void;
   atmosphere: 'radiant' | 'velvet' | 'sunset';
   customBrandLogo: string | null;
+  onOpenLegal?: (tab: LegalTab) => void;
 }
 
 const QUICK_PALETTE_IDS = [
-  '004-juicy-peach',
-  '005-young-passion',
-  '008-rainy-ashville',
-  '014-amy-crisp',
-  '019-malibu-beach',
-  '024-near-moon',
-  '034-phoenix-start',
-  '046-aqua-splash',
+  'young_passion',
+  'juicy_peach',
+  'rainy_ashville',
+  'amy_crisp',
+  'malibu_beach',
+  'ripe_malinka',
+  'plum_plate',
+  'true_sunset',
 ];
 
 const GoogleMark: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
@@ -70,6 +72,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onSelectGradient,
   atmosphere,
   customBrandLogo,
+  onOpenLegal,
 }) => {
   const {
     signInWithGoogle,
@@ -137,43 +140,32 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         } as React.CSSProperties
       }
     >
-      {/* Dynamic Studio Background Layers (exact match with MarkSecure Studio workspace) */}
+      {/* Dynamic Studio Background Layers — GPU-friendly zero-blur radial aurora */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div
-          className="absolute inset-0 transition-all duration-700"
+          className="absolute inset-0 transition-opacity duration-500"
           style={{
             backgroundImage: activeGradient.css,
-            opacity: atmosphere === 'radiant' ? 0.42 : atmosphere === 'sunset' ? 0.54 : 0.25,
+            opacity: atmosphere === 'radiant' ? 0.34 : atmosphere === 'sunset' ? 0.46 : 0.20,
           }}
         />
         <div
-          className="absolute -top-36 -left-24 w-[36rem] h-[36rem] rounded-full blur-[110px] transition-colors duration-700"
+          className="absolute inset-0"
           style={{
-            backgroundColor: activeGradient.secondaryColor,
-            opacity: 0.28,
+            backgroundImage: [
+              `radial-gradient(620px circle at 10% 10%, ${activeGradient.secondaryColor}42 0%, transparent 65%)`,
+              `radial-gradient(680px circle at 92% 42%, ${activeGradient.primaryColor}48 0%, transparent 65%)`,
+              `radial-gradient(640px circle at 45% 96%, ${activeGradient.primaryColor}38 0%, transparent 65%)`,
+            ].join(', '),
           }}
         />
         <div
-          className="absolute top-1/3 -right-24 w-[40rem] h-[40rem] rounded-full blur-[130px] transition-colors duration-700"
-          style={{
-            backgroundColor: activeGradient.primaryColor,
-            opacity: 0.3,
-          }}
-        />
-        <div
-          className="absolute -bottom-32 left-1/4 w-[44rem] h-[30rem] rounded-full blur-[120px] transition-colors duration-700"
-          style={{
-            backgroundColor: activeGradient.primaryColor,
-            opacity: 0.24,
-          }}
-        />
-        <div
-          className="absolute inset-0 backdrop-blur-[64px]"
+          className="absolute inset-0"
           style={{
             background:
               atmosphere === 'radiant'
-                ? 'radial-gradient(circle at 30% 25%, rgba(12, 8, 16, 0.42) 0%, rgba(5, 4, 8, 0.90) 100%)'
-                : 'radial-gradient(circle at 30% 25%, rgba(8, 8, 12, 0.58) 0%, rgba(4, 4, 6, 0.94) 100%)',
+                ? 'radial-gradient(circle at 30% 25%, rgba(12, 8, 16, 0.36) 0%, rgba(5, 4, 8, 0.88) 100%)'
+                : 'radial-gradient(circle at 30% 25%, rgba(8, 8, 12, 0.54) 0%, rgba(4, 4, 6, 0.93) 100%)',
           }}
         />
       </div>
@@ -318,7 +310,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {/* Right Column: Single-Elevation Glassmorphic Auth Card */}
           <div className="lg:col-span-6 flex justify-center lg:justify-end">
             <div
-              className="w-full max-w-md rounded-3xl bg-neutral-950/75 backdrop-blur-2xl border shadow-2xl overflow-hidden"
+              className="w-full max-w-md rounded-3xl bg-neutral-950/90 border shadow-2xl overflow-hidden"
               style={{
                 borderColor: `${activeGradient.primaryColor}45`,
                 boxShadow: `0 24px 64px -12px rgba(0, 0, 0, 0.75), 0 0 40px -12px ${activeGradient.primaryColor}35`,
@@ -577,10 +569,38 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         </div>
       </div>
 
-      {/* Quiet Copyright Footer */}
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 border-t border-white/5">
-        <span>© {new Date().getFullYear()} MarkSecure Studio. All rights reserved.</span>
-        <span>marksecurestudio.ai.studio</span>
+      {/* Quiet Copyright & Legal Footer */}
+      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-neutral-400 border-t border-white/5">
+        <span>© {new Date().getFullYear()} Vikram Swaroop Reddy · MarkSecure Studio. All rights reserved.</span>
+        <div className="flex items-center gap-3">
+          {onOpenLegal && (
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenLegal('license')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Copyright &amp; License
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => onOpenLegal('privacy')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => onOpenLegal('terms')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Terms of Service
+              </button>
+            </>
+          )}
+        </div>
       </footer>
     </div>
   );

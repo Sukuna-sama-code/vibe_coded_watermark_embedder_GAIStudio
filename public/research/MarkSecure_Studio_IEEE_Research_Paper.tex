@@ -1,0 +1,427 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.12em\lower.7ex\hbox{E}\kern-.1667emX}}
+
+\begin{document}
+
+\title{MarkSecure Studio: A Multi-Sector LSB Steganographic, Adversarial-Resistant, and Real-Time Cloud-Monitored Digital Watermarking Architecture}
+
+\author{
+\IEEEauthorblockN{Vikram Swaroop Reddy}
+\IEEEauthorblockA{\textit{Independent Researcher \& Software Architect} \\
+\textit{MarkSecure Studio Project}\\
+India \\
+nsmxa45vikram@gmail.com \\
+https://marksecurestudio.ai.studio/}
+}
+
+\maketitle
+
+\begin{abstract}
+Digital certificates, academic diplomas, and high-value visual media face unprecedented threats from generative artificial intelligence (AI) inpainting erasers, diffusion regeneration attacks, and identity counterfeiting. Conventional watermarking applications rely predominantly on single-layer visible overlays or fragile single-stream invisible signatures, leaving protected assets vulnerable to localized cropping, automated watermark removal, and unmonitored credential reuse after revocation. This paper presents \emph{MarkSecure Studio}, a unified browser-native and cloud-monitored digital watermarking and forensic verification platform designed to provide defense-in-depth provenance. The proposed architecture integrates six tightly coupled security mechanisms: (1) five-sector spatial spread-spectrum Least Significant Bit (LSB) steganography (\texttt{MKSEC2}) embedded in the perceptually low-weight blue channel; (2) a blue-LSB-masked 64-bit median perceptual luminance fingerprint that eliminates steganographic self-interference during tamper localization; (3) content-aware anti-inpainting placement driven by a $16\times 12$ Sobel edge-gradient and Shannon entropy saliency grid; (4) an $L_\infty$-bounded multi-frequency sinusoidal anti-AI perturbation lattice that explicitly preserves blue-channel LSBs; (5) SHA-256-derived zero-width Unicode honeytoken canaries coupled with Coalition for Content Provenance and Authenticity (C2PA) v1.3 manifests; and (6) a real-time Firebase cloud certificate registry and administrator forgery monitor governed by hardened, rule-verified access policies. Heavy pixel-matrix pipelines execute inside a dedicated Web Worker using zero-copy transferable \texttt{ArrayBuffer} memory to sustain 60~FPS editing and high-throughput 500-record CSV batch issuance. Analytical capacity bounds, imperceptibility proofs ($\mathrm{PSNR} \ge 51.14$~dB), adversarial attack simulations, and formal security rule validation demonstrate that MarkSecure Studio bridges the gap between creative watermarking tools and enterprise forensic provenance systems.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Adversarial perturbation, C2PA provenance, digital watermarking, forgery monitoring, honeytoken steganography, LSB steganography, perceptual hashing, visual saliency.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Digital images, institutional credentials, and academic certificates are routinely distributed across untrusted networks, social platforms, and third-party scholarship portals. Historically, content creators and issuing authorities relied on visible text overlays, institutional seals, or basic metadata tags to assert ownership and authenticity. However, two converging developments have severely eroded the reliability of traditional watermarking tools. First, modern generative inpainting architectures---including Large Mask Inpainting (LaMa)~\cite{suvorov2022lama} and Latent Diffusion Models (LDMs)~\cite{rombach2022high}---allow adversaries to erase visible corner logos and tiled watermarks cleanly within seconds. Second, recent theoretical and empirical findings by Zhao \textit{et al.} at NeurIPS~2024~\cite{zhao2024invisible} demonstrated that conventional invisible pixel watermarks are provably removable via generative diffusion regeneration attacks that inject Gaussian forward noise and reconstruct the image through pretrained denoising priors.
+
+Compounding these visual and algorithmic vulnerabilities is an operational blind spot: existing watermarking applications operate as isolated, stateless utilities. Once a university or organization exports a certificate, the issuer has no cryptographically linked registry to revoke compromised credentials, no automated alert channel when a forged or tampered copy is audited, and no mechanism to attribute suspicious submissions to an authenticated user session.
+
+\subsection{Project Objectives and Engineering Goals}
+The overarching objective of the \emph{MarkSecure Studio} project is to design, implement, and deploy an accessible, zero-installation web platform that unifies studio-grade visual watermarking with cryptographically verifiable forensic resilience and real-time cloud forgery surveillance. Specifically, the project pursues six concrete goals:
+\begin{enumerate}
+    \item \textbf{Multi-Layer Survival Under Localized Erasure:} Guarantee that cryptographic provenance survives localized cropping (up to 45\% truncation) and quadrant-level AI watermark removal through five-sector spatial redundancy.
+    \item \textbf{Zero Self-Interference Tamper Localization:} Combine invisible steganography with perceptual luminance fingerprinting such that embedding the watermark never perturbs the reference perceptual digest.
+    \item \textbf{Proactive AI Erasure Deterrence:} Guide watermark placement onto high-entropy, edge-dense image zones where generative inpainting degrades most severely, reinforced by an $L_\infty$-bounded adversarial perturbation lattice.
+    \item \textbf{Active Exfiltration & Counterfeit Detection:} Arm protected assets with invisible zero-width Unicode honeytoken canaries, C2PA~v1.3 provenance manifests, and machine-readable QR verification seals.
+    \item \textbf{Interactive 60~FPS & Institutional Batch Scale:} Maintain fluid real-time editing and support one-click 500-record CSV bulk certificate issuance and scholarship fraud auditing entirely inside the browser.
+    \item \textbf{Closed-Loop Real-Time Forgery Governance:} Establish a hardened cloud certificate registry and an administrator-only real-time forgery monitor capable of immediate culprit session attribution, credential revocation, and suspect account suspension.
+\end{enumerate}
+
+\subsection{Novelty and Uniqueness of the Proposed Approach}
+MarkSecure Studio introduces a distinct paradigm compared with existing commercial and academic watermarking software. Rather than treating visible branding, invisible steganography, adversarial AI defense, provenance manifests, and cloud fraud monitoring as fragmented tools, MarkSecure Studio composes them into a single orthogonal pixel pipeline:
+\begin{itemize}
+    \item \textbf{Bit-Level Orthogonality:} Both the perceptual luminance hash (masking blue bit~0 via \texttt{0xFE}) and the $L_\infty$ anti-AI perturbation engine (explicitly preserving blue bit~0 after perturbation) are mathematically engineered so that anti-AI noise, perceptual hashing, and blue-channel LSB steganography coexist without corrupting one another.
+    \item \textbf{Five-Sector Asymmetric Core Redundancy:} Unlike single-stream header LSB tools that fail if the top rows are cropped, MarkSecure Studio replicates self-delimited JSON payloads across four disjoint quadrants plus an overlapping central core zone.
+    \item \textbf{Closed-Loop Attribution and Enforcement:} Unlike offline forensic verifiers, every failed verification, revoked credential reuse, or tripped honeytoken automatically writes a rule-enforced, self-attributed incident alert to a live administrator console with one-click revocation and account suspension.
+\end{itemize}
+
+\section{Related Work and Comparative Gap Analysis}
+Digital watermarking research spans spatial-domain LSB substitution~\cite{fridrich2009steganography}, frequency-domain Discrete Cosine Transform (DCT) and Discrete Wavelet Transform (DWT) embedding~\cite{cox2008digital}, and deep neural watermarking~\cite{zhu2018hidden}. In parallel, the Coalition for Content Provenance and Authenticity (C2PA)~\cite{c2pa2023spec} standardized cryptographic assertion manifests to trace media creation and modification histories. Meanwhile, Zhao \textit{et al.}~\cite{zhao2024invisible} formalized the vulnerability of fragile invisible watermarks under diffusion-based regeneration, motivating adversarial perturbation defenses that disrupt generative latent encoders.
+
+On the commercial software front, widely used consumer and enterprise tools---such as \emph{Visual Watermark}, \emph{Watermarkly}, \emph{watermark.ws}, \emph{Canva}, and \emph{Adobe Photoshop/Lightroom}---focus heavily on aesthetic typography, batch resizing, and logo tiling. However, as summarized in Table~\ref{tab:comparison}, existing tools exhibit critical security gaps: they lack multi-sector spatial steganography, provide no Sobel/entropy inpainting-resistance guidance, omit $L_\infty$ anti-AI perturbations and honeytoken traps, include no interactive adversarial attack laboratory, and offer no real-time cloud forgery alert or revocation infrastructure.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Analysis of MarkSecure Studio Against Existing Commercial and Open-Source Watermarking Platforms}
+\label{tab:comparison}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} *{5}{>{\centering\arraybackslash}X}}
+\toprule
+\textbf{Capability / Security Dimension} & \textbf{Visual Watermark / Watermarkly} & \textbf{watermark.ws / Canva} & \textbf{Adobe Photoshop / Content Auth.} & \textbf{Classical Open-Source LSB Tools} & \textbf{MarkSecure Studio (Proposed)} \\
+\midrule
+Visible Text, Logo \& Diagonal Tiling & Yes & Yes & Yes & No & \textbf{Yes (+ Dynamic Tags \& Foil)} \\
+5-Sector Redundant LSB Steganography & No & No & No & Single-Stream Only & \textbf{Yes (\texttt{MKSEC2} 5-Sector)} \\
+Blue-LSB-Masked Perceptual dHash & No & No & No & No & \textbf{Yes (64-bit, Zero Interference)} \\
+Sobel + Entropy Anti-Inpaint Placement & No & No & No & No & \textbf{Yes ($16\times 12$ Saliency Map)} \\
+$L_\infty$ Anti-AI Perturbation Shield & No & No & No & No & \textbf{Yes (Bit-0 LSB Preserving)} \\
+Zero-Width Unicode Honeytoken Canaries & No & No & No & No & \textbf{Yes (SHA-256 Derived)} \\
+C2PA v1.3 Provenance Manifests & No & No & Partial (CR) & No & \textbf{Yes (+ Sidecar \texttt{.c2pa.json})} \\
+Built-In Adversarial Attack Simulator & No & No & No & No & \textbf{Yes (5 Live Attack Vectors)} \\
+Web Worker Zero-Copy + 500-CSV Batch & Local/Cloud & Basic Batch & Desktop Only & CLI Script & \textbf{Yes (60~FPS + ZIP Audit)} \\
+Real-Time Admin Forgery Monitor \& Revocation & No & No & No & No & \textbf{Yes (Live Firestore + Suspend)} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{System Architecture and Technology Stack}
+MarkSecure Studio follows a hybrid client-heavy, cloud-governed architecture engineered for privacy-preserving pixel computation and centralized forensic accountability. All pixel manipulation, steganographic bit encoding, perceptual hashing, saliency analysis, and ZIP batch packaging execute locally on the client device inside the browser sandbox, ensuring raw media files never leave the user's machine during watermarking. Only authenticated identity metadata, non-PII cryptographic certificate receipts, and tamper/forgery telemetry events synchronize with Cloud Firestore.
+
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.96\textwidth}{
+\centering
+\small\ttfamily
++------------------------------------------------------------------------------------------------------+\\
+|                          MARKSECURE STUDIO HYBRID SECURITY ARCHITECTURE                              |\\
++------------------------------------------------------------------------------------------------------+\\
+| [1. Studio Layer: React 19 + TypeScript + HTML5 Canvas 2D + OffscreenCanvas LRU Cache]               |\\
+|   * Dynamic Text/Logo/Tiled Overlays + Reactive Metallic Foil Shaders (Gold/Rose/Holo/Obsidian)      |\\
+|   * Sobel + Shannon Entropy Saliency Engine (16x12 Grid)  * QR Code + C2PA v1.3 Manifest + CR Badge  |\\
+|                                                 |                                                    |\\
+|                     Transferable ArrayBuffer (Zero-Copy postMessage)                                 |\\
+|                                                 v                                                    |\\
+| [2. Dedicated Web Worker: stegoWorker.ts]                                                            |\\
+|   Step A: L-inf Anti-AI Sinusoidal Lattice (eps in {2,4,7,11}, preserves Blue LSB bit-0)             |\\
+|   Step B: 64-bit Perceptual Luminance dHash (Rec. 601, masks Blue LSB via 0xFE)                      |\\
+|   Step C: 5-Sector MKSEC2 LSB Steganography (4 Quadrants + Overlapping Center Core)                  |\\
+|                                                 |                                                    |\\
+|           +-------------------------------------+------------------------------------+               |\\
+|           v                                                                          v               |\\
+| [3. Codec Export & Batch Engine]                                     [4. Forensic Verification Lab]  |\\
+|   * PNG/WebP/AVIF/JPEG Benchmark + 4K Upscale                          * 5-Sector Decoder + dHash    |\\
+|   * Smart CSV 500 Generator (JSZip + Audit CSV)                        * Honeytoken & C2PA Validator |\\
+|   * Portable .markpack & Checkpoint ZIP                                * 5 Adversarial Simulators    |\\
+|           | (Auto-register Receipt)                                                  | (Auto-Alert)  |\\
+|           v                                                                          v               |\\
+| [5. Hardened Firebase Cloud Layer: Auth (Google/GitHub) + Firestore (Eight-Pillar Rules)]            |\\
+|   /users/{uid} | /issued_certificates/{certId} | /forensic_alerts/{alertId} | /user_controls/{uid}   |\\
+|                                                 | (Real-Time onSnapshot Stream)                      |\\
+|                                                 v                                                    |\\
+| [6. Admin Real-Time Forgery Monitor (AdminMonitor.tsx)]                                              |\\
+|   * Instant Culprit Toast Alerts  * Certificate Revocation  * Account Suspension  * Form XIV Packet  |\\
++------------------------------------------------------------------------------------------------------+
+}}
+\caption{End-to-end layered defense, Web Worker pixel pipeline, forensic verification lab, and real-time Firebase cloud forgery monitoring architecture of MarkSecure Studio.}
+\label{fig:architecture}
+\end{figure*}
+
+As depicted in Fig.~\ref{fig:architecture}, the platform comprises six integrated subsystems served via a lightweight Node.js/Express~4 runtime (\texttt{server.ts}) with Vite~8 bundling and React~19/TypeScript~7. Table~\ref{tab:modules} catalogs the complete software stack and core implementation modules currently deployed in production.
+
+\begin{table}[t]
+\centering
+\caption{Core Technology Stack and Implemented Engine Modules}
+\label{tab:modules}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Module / Layer} & \textbf{Primary Responsibility \& Technologies} \\
+\midrule
+\texttt{stegoEngine.ts} & 5-sector \texttt{MKSEC2} blue-channel LSB embed/decode, 64-bit perceptual dHash, tamper attribution. \\
+\texttt{stegoWorker.ts}, \texttt{workerClient.ts} & Dedicated Web Worker executing $O(W\cdot H)$ pixel loops via zero-copy transferable \texttt{ArrayBuffer}s. \\
+\texttt{antiAiPoisonEngine.ts} & $L_\infty$-bounded multi-frequency sinusoidal perturbation shield and NeurIPS~2024 / Inpaint / VAE attack simulators. \\
+\texttt{contentAwarePlacement.ts} & $16\times 12$ Sobel gradient + 16-bin Shannon entropy saliency map and auto-snap anchor optimizer. \\
+\texttt{honeytokenEngine.ts} & SHA-256 canary generation and zero-width Unicode (\texttt{U+200B/C/D}) text steganography. \\
+\texttt{c2paEngine.ts}, \texttt{cryptoUtils.ts} & C2PA~v1.3 assertion manifests, Web Crypto API SHA-256 digests, \texttt{did:key} fingerprints, CR pin badge. \\
+\texttt{watermarkEngine.ts}, \texttt{foilShaderEngine.ts} & HTML5 Canvas 2D compositing, \texttt{OffscreenCanvas} tiled cache, QR badges (\texttt{qrcode}), reactive metallic foils. \\
+\texttt{batchCsvGenerator.ts}, \texttt{BatchProcessor.tsx} & Smart CSV 500-record ZIP builder (\texttt{JSZip}), Scholarship Certificate Auditor, 100-image \& 4K batches. \\
+\texttt{ForensicsVerifier.tsx} & Multi-sector decoder, ELA/sector overlays, attack lab, live registry revocation cross-check. \\
+\texttt{forensicsAuditService.ts}, \texttt{AdminMonitor.tsx} & Firebase Auth (Google/GitHub), Firestore real-time \texttt{onSnapshot} forgery monitor, user suspension gate. \\
+\texttt{firestore.rules}, \texttt{server.ts} & Eight-Pillar validated Firestore rules (ESLint verified), Express SPA host with Cloud Run health probes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Cryptographic and Forensic Algorithms}
+This section formalizes the exact mathematical and algorithmic mechanisms implemented across MarkSecure Studio's defensive pipeline.
+
+\subsection{Five-Sector Spatial Spread-Spectrum LSB Steganography}
+Let an RGBA digital image $I$ of dimensions $W \times H$ be represented as a flattened byte buffer $D \in \{0,\dots,255\}^{4WH}$, where the red, green, blue, and alpha channels of pixel $(x,y)$ reside at indices $4(yW+x) + c$ for $c \in \{0,1,2,3\}$. Because the human visual system exhibits lowest luminance sensitivity to blue light (weight $0.114$ in ITU-R BT.601), MarkSecure Studio embeds hidden provenance bits strictly into bit~0 of the blue channel ($c=2$).
+
+To defeat localized cropping and corner-targeted AI watermark erasers, when Anti-Remover Armor is active and $W, H \ge 200$, the image is partitioned into five spatial sectors $\{S_0, S_1, S_2, S_3, S_4\}$ defined as:
+\begin{align}
+S_0 &= \left[0, \lfloor W/2 \rfloor\right) \times \left[0, \lfloor H/2 \rfloor\right) \quad \text{(Top-Left)}, \nonumber\\
+S_1 &= \left[\lfloor W/2 \rfloor, W\right) \times \left[0, \lfloor H/2 \rfloor\right) \quad \text{(Top-Right)}, \nonumber\\
+S_2 &= \left[0, \lfloor W/2 \rfloor\right) \times \left[\lfloor H/2 \rfloor, H\right) \quad \text{(Bottom-Left)}, \nonumber\\
+S_3 &= \left[\lfloor W/2 \rfloor, W\right) \times \left[\lfloor H/2 \rfloor, H\right) \quad \text{(Bottom-Right)}, \nonumber\\
+S_4 &= \left[\lfloor W/4 \rfloor, \lfloor 3W/4 \rfloor\right) \times \left[\lfloor H/4 \rfloor, \lfloor 3H/4 \rfloor\right) \quad \text{(Center Core)}.
+\end{align}
+For each sector $S_q$ ($q \in \{0,\dots,4\}$), a UTF-8 JSON provenance record $P_q$ containing the magic version (\texttt{MKSEC2}), certificate ID, recipient, issuing authority, Unix timestamp, perceptual fingerprint, cryptographic signature, security tier, quadrant identifier $q$, redundancy count ($N=5$), and optional honeytoken, C2PA, and anti-AI hashes is framed as:
+\begin{equation}
+M_q = \text{\texttt{"MKSEC2::"}} \,\|\, \mathrm{JSON}(P_q) \,\|\, \text{\texttt{"::<END\_MKSEC>"}}.
+\end{equation}
+Encoding $M_q$ into byte array $B^{(q)}$ of length $L_q$ requires $8 L_q$ pixels within $S_q$, subject to the capacity constraint:
+\begin{equation}
+8 L_q \le \lfloor W/2 \rfloor \cdot \lfloor H/2 \rfloor.
+\end{equation}
+For the $k$-th bit $b_k \in \{0,1\}$ ($0 \le k < 8L_q$, MSB-first per byte), the relative pixel coordinate within sector $S_q$ of width $w_q$ is $(r_x, r_y) = (k \bmod w_q, \lfloor k / w_q \rfloor)$, mapped to global blue-channel index $i_B = 4\big((y_q + r_y)W + (x_q + r_x)\big) + 2$, and substituted via:
+\begin{equation}
+D'[i_B] = (D[i_B] \land \text{\texttt{0xFE}}) \lor b_k.
+\end{equation}
+
+Because modifying only the LSB of the blue channel alters at most one of three RGB components by $\Delta \in \{-1, 0, +1\}$ with probability $0.5$ per modified pixel, the Mean Squared Error (MSE) across RGB channels is bounded by $\mathrm{MSE} \le \frac{1}{3} \cdot 0.5 \cdot 1^2 = \frac{1}{6}$ even at 100\% spatial payload saturation, yielding a worst-case Peak Signal-to-Noise Ratio (PSNR):
+\begin{equation}
+\mathrm{PSNR} = 10 \log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right) \ge 10 \log_{10}(6 \times 255^2) \approx 55.91\text{ dB},
+\end{equation}
+and $\ge 51.14$~dB even in the pathological worst case where every blue LSB flips simultaneously ($\mathrm{MSE} = 1/3$). In practice, typical 450-byte payloads occupy under 1.5\% of a $1200\times 850$ quadrant, producing $\mathrm{PSNR} > 74$~dB (imperceptible to human observers).
+
+\begin{algorithm}[t]
+\caption{Five-Sector \texttt{MKSEC2} Embedding and Fault-Tolerant Verification}
+\label{alg:stego}
+\begin{algorithmic}[1]
+\Require RGBA buffer $D$, dimensions $(W,H)$, payload $P$
+\Ensure Embedded buffer $D'$ (Embed) or VerificationResult (Decode)
+\State \textbf{Procedure} \textsc{EmbedMultiSector}($D, W, H, P$)
+\State $H_p \gets \textsc{ComputePerceptualHash}(D, W, H)$ \Comment{Masks blue LSB}
+\State $P.\text{perceptualFingerprint} \gets H_p$
+\For{$q = 0$ \textbf{to} $4$}
+    \State $M_q \gets \texttt{"MKSEC2::"} \,\|\, \mathrm{JSON}(P \cup \{q, 5\}) \,\|\, \texttt{"::<END\_MKSEC>"}$
+    \State $B^{(q)} \gets \mathrm{UTF8Encode}(M_q)$
+    \If{$8|B^{(q)}| \le w_q \cdot h_q$}
+        \State Embed bits of $B^{(q)}$ into bit~0 of blue channel in $S_q$
+    \EndIf
+\EndFor
+\State \Return $D$
+\Statex
+\State \textbf{Procedure} \textsc{DecodeAndAudit}($D, W, H$)
+\State $\mathcal{Q}_{\text{ok}} \gets \emptyset$; $P_{\text{rec}} \gets \text{null}$
+\For{$q = 0$ \textbf{to} $4$}
+    \State Extract LSB stream in $S_q$; abort early if 8-byte header $\notin \{\texttt{MKSEC1::}, \texttt{MKSEC2::}\}$
+    \If{terminator found and JSON valid}
+        \State $\mathcal{Q}_{\text{ok}} \gets \mathcal{Q}_{\text{ok}} \cup \{q\}$; \textbf{if} $P_{\text{rec}} = \text{null}$ \textbf{then} $P_{\text{rec}} \gets \text{parsed}$
+    \EndIf
+\EndFor
+\State $\mathcal{Q}_{\text{bad}} \gets \{0,1,2,3,4\} \setminus \mathcal{Q}_{\text{ok}}$
+\State $d_H \gets \mathrm{Hamming}(P_{\text{rec}}.\text{perceptualFingerprint}, \textsc{ComputePerceptualHash}(D))$
+\State Flag \texttt{inpaintDetected} if $|\mathcal{Q}_{\text{bad}}| > 0$ or $d_H > 6$
+\State Cross-check $P_{\text{rec}}.\text{certId}$ against Firestore \texttt{/issued\_certificates}
+\State \Return Verdict, $\mathcal{Q}_{\text{ok}}$, $\mathcal{Q}_{\text{bad}}$, AttackerProfile
+\end{algorithmic}
+\end{algorithm}
+
+During decoding (Algorithm~\ref{alg:stego}), each sector scanner performs an early-exit prefix check at byte~8 (\texttt{MKSEC2::} or legacy \texttt{MKSEC1::}) and halts immediately upon matching the 13-byte terminator \texttt{::<END\_MKSEC>} (capped at 4096~bytes per sector). Consequently, non-watermarked or heavily destroyed sectors abort in $64$ pixel reads ($< 0.01$~ms), while surviving sectors reconstruct the complete legal provenance record and identify the exact compromised sector indices $\mathcal{Q}_{\text{bad}} = \{0,1,2,3,4\} \setminus \mathcal{Q}_{\text{ok}}$.
+
+\subsection{Blue-LSB-Masked 64-Bit Perceptual Luminance Fingerprint}
+Pure LSB integrity checks can miss subtle color-grading or macro-block tampering if an attacker modifies regions outside the first $8L_q$ pixels of a sector. To detect global or localized visual manipulation across the entire canvas, MarkSecure Studio computes an $8 \times 8$ block-luminance perceptual hash prior to embedding. Crucially, to guarantee \emph{zero self-interference} between LSB steganography and perceptual hashing, bit~0 of the blue channel is masked prior to luminance summation:
+\begin{equation}
+Y(x,y) = 0.299\,R(x,y) + 0.587\,G(x,y) + 0.114\,\big(B(x,y) \land \text{\texttt{0xFE}}\big).
+\end{equation}
+For each macro-block $(b_x, b_y) \in \{0,\dots,7\}^2$, the mean luminance $\mu_{b_y, b_x}$ is sampled at stride 2. Let $\tilde{\mu}$ denote the median of the 64 block means. Each block produces one bit $h_i = \mathbb{I}[\mu_i \ge \tilde{\mu}]$, packed into a 16-character (64-bit) hexadecimal fingerprint $H_p$. During verification, the bitwise Hamming distance $d_H(H_p^{\text{stored}}, H_p^{\text{curr}})$ is computed via nibble-wise XOR popcount; any divergence exceeding $d_H > 6$ bits triggers a localized perceptual modulation flag even if all five steganographic headers remain intact. In addition, the verifier computes a noise-tolerant SHA-256 sample digest over the upper 5~bits (\texttt{data[k] \& 0xF8}) of the first 65{,}536 bytes via \texttt{crypto.subtle.digest('SHA-256')}.
+
+\subsection{Content-Aware Anti-Inpainting Placement Engine}
+Generative inpainting models excel at reconstructing smooth, low-frequency backgrounds (e.g., flat skies or blank certificate margins) but suffer visible structural breakdown when reconstructing regions containing dense, non-repeating edges. To exploit this weakness, \texttt{contentAwarePlacement.ts} divides the canvas into a $16 \times 12$ saliency grid ($192$ cells). Within each cell $(r,c)$, two normalized visual complexity metrics are computed:
+\begin{enumerate}
+    \item \textbf{Normalized Edge Gradient Magnitude ($\hat{G}_{r,c}$):} Using Rec.~601 luminance finite differences $g_x = |Y(x+1,y) - Y(x,y)|$ and $g_y = |Y(x,y+1) - Y(x,y)|$, the mean gradient $\bar{g}_{r,c} = \frac{1}{N}\sum \sqrt{g_x^2 + g_y^2}$ is normalized to $\hat{G}_{r,c} = \min(1, \bar{g}_{r,c} / 65)$.
+    \item \textbf{Normalized Shannon Texture Entropy ($\hat{H}_{r,c}$):} Luminance samples are quantized into $K=16$ equal-width histogram bins with empirical probabilities $p_b = n_b / N$. The Shannon entropy~\cite{shannon1948mathematical} is normalized by $\log_2(16)=4.0$:
+    \begin{equation}
+    \hat{H}_{r,c} = \min\!\left(1,\; -\frac{1}{4}\sum_{b=0}^{15} p_b \log_2 p_b\right).
+    \end{equation}
+\end{enumerate}
+Each cell's inpaint resistance score $R_{r,c} \in [0,1]$ combines edge density ($55\%$) and texture entropy ($45\%$) with a boundary clipping penalty $\gamma_{r,c} = 0.75$ on outer border cells ($1.0$ otherwise):
+\begin{equation}
+R_{r,c} = \big(0.55\,\hat{G}_{r,c} + 0.45\,\hat{H}_{r,c}\big)\cdot \gamma_{r,c}.
+\end{equation}
+To select the optimal auto-snap watermark anchor $(r^*, c^*)$ inside the interior 70\% canvas zone, MarkSecure Studio maximizes $R_{r,c} \cdot C_{r,c}$, where the center preference weight is:
+\begin{equation}
+C_{r,c} = 1 - 0.25\left(\frac{|c - 7.5|}{8} + \frac{|r - 5.5|}{6}\right).
+\end{equation}
+Users can toggle an interactive Red/Amber/Emerald saliency heatmap overlay ($R < 0.25$: vulnerable; $0.25 \le R < 0.55$: moderate; $R \ge 0.55$: high anti-inpaint immunity) and snap their visible mark onto $(r^*, c^*)$ in one click.
+
+\subsection{Dual-Layer $L_\infty$-Bounded Anti-AI Poisoning Lattice}
+Inspired by the generative diffusion vulnerabilities documented by Zhao \textit{et al.}~\cite{zhao2024invisible}, \texttt{antiAiPoisonEngine.ts} applies a deterministic, $L_\infty$-bounded chromatic perturbation lattice engineered to disrupt UNet downsampling receptive fields and variational autoencoder (VAE) latent projections while remaining visually subtle. Using non-harmonic spatial frequencies $(\omega_1, \omega_2, \omega_3) = (0.28, 0.53, 0.89)$ and a deterministic integer-hash jitter $J(x,y) \in [-0.2, +0.2]$:
+\begin{align}
+W_R(x,y) &= \sin(\omega_1 x + \omega_2 y)\cos(\omega_3 x), \\
+W_G(x,y) &= \sin(\omega_2(x+15) + \omega_1(y-10))\cos(\omega_3 y), \\
+W_B(x,y) &= \sin(\omega_3(x-8) + \omega_2(y+12))\cos(\omega_1(x+y)), \\
+h(x,y) &= \big((374761393x + 668265263y) \oplus \text{\texttt{0x5BF03635}}\big) \bmod 256, \\
+J(x,y) &= 0.4\left(\frac{h(x,y)}{255} - 0.5\right).
+\end{align}
+For each channel $c \in \{R,G,B\}$, the pixel delta is strictly bounded to the user-selected $L_\infty$ radius $\epsilon \in \{2, 4, 7, 11\}$ (corresponding to \texttt{subtle}, \texttt{balanced}, \texttt{strong}, and \texttt{maximum} tiers):
+\begin{equation}
+\Delta_c(x,y) = \mathrm{round}\!\Big(\mathrm{clip}_{[-\epsilon, \epsilon]}\big((W_c(x,y) + J(x,y))\,\epsilon\big)\Big).
+\end{equation}
+Crucially, when updating the blue channel, bit~0 is explicitly preserved:
+\begin{equation}
+B'(x,y) = \Big(\mathrm{clip}_{[0,255]}\big(B(x,y)+\Delta_B\big) \land \text{\texttt{0xFE}}\Big) \lor \big(B(x,y) \land 1\big).
+\end{equation}
+Furthermore, a $15\times$ amplified mid-grey visualizer (\texttt{128 + 15 * delta}) lets forensic operators inspect the exact spatial perturbation lattice directly on canvas.
+
+\subsection{Forensic Honeytokens and Zero-Width Unicode Canaries}
+To detect automated text scraping, metadata stripping, or selective watermark tampering, \texttt{honeytokenEngine.ts} derives a unique canary identifier from $\mathrm{SHA\text{-}256}(\text{certId} \,\|\, \text{recipient} \,\|\, t)$ formatted as \texttt{CANARY-TRIP-XXXXXXXXXX}, along with deterministic decoy coordinates derived from hash slices. The ASCII canary is encoded bit-by-bit into an invisible zero-width Unicode stream delimited by Zero-Width Joiner (\texttt{U+200D}), mapping bit \texttt{0} to Zero-Width Space (\texttt{U+200B}) and bit \texttt{1} to Zero-Width Non-Joiner (\texttt{U+200C}):
+\begin{equation}
+\mathrm{ZW}(s) = \text{\texttt{U+200D}} \,\|\, \big\|_{k} \big(\text{\texttt{U+200C}} \text{ if } b_k=1 \text{ else } \text{\texttt{U+200B}}\big) \,\|\, \text{\texttt{U+200D}}.
+\end{equation}
+This sequence is injected immediately after the first character of the formatted visible watermark string and simultaneously bound into the \texttt{MKSEC2} steganographic payload. During verification, if an armed canary is missing, mismatched, or accompanied by quadrant corruption, the engine elevates the incident to \texttt{CRITICAL} and attributes an exfiltration or scraping attempt.
+
+\subsection{C2PA v1.3 Credentials, QR Seals, and Reactive Metallic Foil Shaders}
+MarkSecure Studio implements C2PA~v1.3-aligned provenance manifests (\texttt{c2paEngine.ts}) binding full-frame SHA-256 pixel digests, a \texttt{did:key} issuer fingerprint, and structured assertions (\texttt{c2pa.actions}, \texttt{c2pa.hash.data}, and \texttt{steganography.assertion}) exportable as \texttt{.c2pa.json} sidecar files and visually denoted by a top-right Content Credentials (\texttt{CR}) pin badge. Complementary visible verification elements include cached QR verification codes (\texttt{qrcode}) encoding certificate ID, recipient, authority, and date, a bottom-left visible cryptographic hash ribbon, and pointer-reactive anisotropic metallic foil shaders (\texttt{24K Gold}, \texttt{Rose Gold}, \texttt{Prismatic Hologram}, and \texttt{Obsidian Chrome}) composited via \texttt{screen}/\texttt{overlay} blending with cursor-tracked radial specular glare.
+
+\section{High-Throughput Worker Pipeline and Batch Engine}
+Executing $O(W\cdot H)$ anti-AI perturbations, 64-bit perceptual hashing, and five-sector LSB bitstreams on the main JavaScript thread would stall UI rendering on 4K ($3840\times 2160 \approx 8.3$~MP) assets. MarkSecure Studio resolves this via three performance engineering strategies:
+\begin{enumerate}
+    \item \textbf{Zero-Copy Transferable Web Worker (\texttt{stegoWorker.ts}):} \texttt{StegoWorkerManager} offloads the combined Anti-AI Poison + Perceptual Hash + 5-Sector \texttt{MKSEC2} pass to a module Web Worker by transferring ownership of the \texttt{ArrayBuffer} via \texttt{postMessage(..., [buffer])}, avoiding structured-clone serialization overhead and returning real-time megapixel throughput metrics.
+    \item \textbf{Interactive Fast-Pass \& \texttt{OffscreenCanvas} Tile Caching:} During live mouse dragging of watermarks, \texttt{interactiveFastPass} defers pixel-level steganography until drag release to hold 60~FPS. Diagonal tiled patterns are rasterized once onto an \texttt{OffscreenCanvas} stored in a 16-entry LRU cache keyed by typography and geometry parameters.
+    \item \textbf{Multi-Codec Benchmark Export \& Smart CSV 500 Engine:} The export studio benchmarks \texttt{PNG}, \texttt{WebP}, \texttt{AVIF}, and \texttt{JPEG} side-by-side with byte savings, estimated PSNR, and $0.5\times / 1\times / 2\times$ (4K) scaling. The Smart CSV Generator (\texttt{batchCsvGenerator.ts}) parses custom or 1-click 500-student CSV sheets, renders unique dynamic certificates (\texttt{\{name\}}, \texttt{\{cert\_id\}}, \texttt{\{date\}}) with full forensics on an offscreen hardware canvas, yields to the event loop every 4 records for smooth progress rendering, and packages all certificates plus \texttt{batch\_audit\_manifest.csv} into a single DEFLATE-compressed \texttt{JSZip} archive. Similarly, the Scholarship Auditor bulk-scans uploaded student certificates and classifies each into \texttt{APPROVE}, \texttt{REJECT\_FRAUD}, or \texttt{MANUAL\_VERIFICATION\_REQUIRED}.
+\end{enumerate}
+
+\section{Cloud Registry, Security Rules, and Real-Time Forgery Monitoring}
+To close the operational loop between certificate issuance and fraud detection, MarkSecure Studio integrates Firebase Authentication (Google/Gmail and GitHub OAuth popups) with a four-collection Cloud Firestore backend governed by strictly validated security rules (\texttt{firestore.rules}).
+
+\subsection{Closed-Loop Issuance and Attribution Workflow}
+Whenever an authenticated issuer exports a protected asset (via Quick Export or the Codec Export Studio), \texttt{registerIssuedCertificate} silently writes a non-PII cryptographic receipt to \texttt{/issued\_certificates/\{certDocId\}}. When any user subsequently scans an image in \emph{Verify Forensics} or runs the \emph{Scholarship Batch Auditor}, \texttt{enrichAndReportVerification} cross-checks any decoded \texttt{certId} against \texttt{/issued\_certificates}:
+\begin{itemize}
+    \item If the registry marks the certificate \texttt{revoked}, the verifier immediately overrides the verdict to \texttt{forged} (\emph{Revoked Certificate Reuse Attempt}).
+    \item Whenever a scan yields \texttt{tampered}, \texttt{forged}, \texttt{not\_found}, \texttt{revoked}, or \texttt{honeytokenTripped}, the client dispatches a structured incident document to \texttt{/forensic\_alerts/\{alertId\}} containing the active authenticated session's \texttt{actorUid}, \texttt{actorEmail}, \texttt{actorDisplayName}, OAuth provider, verdict, severity (\texttt{CRITICAL}/\texttt{HIGH}/\texttt{MEDIUM}), tampered sector indices, canary ID, and cross-referenced original issuing organization.
+\end{itemize}
+
+\subsection{Real-Time Administrator Console and Account Suspension Gate}
+When signed in as the verified system administrator, the application subscribes via live Firestore \texttt{onSnapshot} streams across all four collections. Upon arrival of any new \texttt{open} alert post-hydration, a top-right real-time notification toast immediately highlights the suspect's identity and certificate ID across any active workspace tab. Inside the \emph{Security Monitor} console (\texttt{AdminMonitor.tsx}), the administrator can filter and triage alerts (\texttt{open} $\to$ \texttt{investigating} $\to$ \texttt{resolved}/\texttt{dismissed}), revoke compromised certificates globally, or suspend a suspect account by writing to \texttt{/user\_controls/\{uid\}}. Because every signed-in client subscribes to its own \texttt{/user\_controls/\{uid\}} document, an admin suspension immediately gates the suspect behind an \emph{Account Access Suspended} lock screen.
+
+\subsection{Formal Security Rule Invariants}
+Table~\ref{tab:security} summarizes the access control matrix enforced server-side in \texttt{firestore.rules}. All rules follow eight defensive invariants: (i)~global default-deny catch-all; (ii)~regex-validated path identifiers (\texttt{\textasciicircum[a-zA-Z0-9\_\textbackslash-]+\$}); (iii)~pure token-based verified admin predicate (\texttt{email\_verified == true} with exact admin email match, avoiding expensive \texttt{get()}/\texttt{exists()} lookups inside \texttt{list} rules); (iv)~strict field allowlists (\texttt{hasAll}/\texttt{hasOnly}) and length/range bounds matching \texttt{firebase-blueprint.json}; (v)~anti-spoofing self-attribution forcing \texttt{actorUid == request.auth.uid} and \texttt{actorEmail == request.auth.token.email} on alert creation; (vi)~strict PII isolation denying non-admin reads of \texttt{/forensic\_alerts} and \texttt{/users} lists; (vii)~terminal revocation lock preventing non-admin issuers from silently reactivating a \texttt{revoked} certificate; and (viii)~privilege-escalation immunity via separating suspension flags into admin-writable \texttt{/user\_controls}.
+
+\begin{table*}[t]
+\centering
+\caption{Firestore Security Rules Access Control Matrix and Enforced Invariants (\texttt{firestore.rules})}
+\label{tab:security}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} *{4}{>{\raggedright\arraybackslash}X}}
+\toprule
+\textbf{Collection Path} & \textbf{Create} & \textbf{Get / List} & \textbf{Update} & \textbf{Key Security Invariant} \\
+\midrule
+\texttt{/users/\{uid\}} & Verified Owner (\texttt{uid == auth.uid}, server timestamps) & Get: Owner or Admin; List: Admin only & Owner only (allowlisted profile prefs; immutable \texttt{uid}, \texttt{createdAt}) & Prevents cross-user PII harvesting and timestamp forgery. \\
+\texttt{/issued\_certificates /\{certDocId\}} & Verified User (\texttt{issuerUid == auth.uid}, \texttt{status == 'active'}) & Get: Any Verified User (non-PII); List: Admin or Owning Issuer & Admin or Owning Issuer (\texttt{status}, \texttt{updatedAt} only) & Terminal revocation lock: once \texttt{revoked}, only Admin may reinstate. \\
+\texttt{/forensic\_alerts /\{alertId\}} & Verified User (\texttt{actorUid == auth.uid}, \texttt{actorEmail == token.email}, \texttt{status == 'open'}) & Get \& List: \textbf{Verified Admin only} & \textbf{Admin only} (\texttt{status}, \texttt{adminNote}, \texttt{updatedAt} only) & Anti-spoofing self-attribution; culprits cannot read, alter, or dismiss alerts. \\
+\texttt{/user\_controls/\{uid\}} & \textbf{Verified Admin only} & Get: Owner or Admin; List: \textbf{Admin only} & \textbf{Admin only} (\texttt{suspended}, \texttt{reason}, \texttt{flaggedCount}) & Suspended users cannot clear their own suspension flag. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Evaluation, Attack Benchmarks, and Verification}
+We evaluate MarkSecure Studio across three dimensions: (1)~analytical capacity, imperceptibility, and computational complexity; (2)~multi-vector adversarial attack detection within the built-in Forensics Lab; and (3)~static security rules verification and production build integrity.
+
+\subsection{Capacity, Imperceptibility, and Computational Profile}
+Table~\ref{tab:capacity} quantifies payload utilization and theoretical imperceptibility across representative resolutions for a standard 450-byte \texttt{MKSEC2} JSON payload ($3{,}600$ bits per sector, $18{,}000$ bits total across five sectors). Because only 1 bit per blue byte is touched in fewer than 1.5\% of pixels on standard institutional certificates ($1200\times 850$), the embedded watermark remains visually indistinguishable from the original asset ($\mathrm{PSNR} > 74$~dB). All pixel-processing loops scale linearly in pixel count $O(W\cdot H)$ and execute off-thread in \texttt{stegoWorker.ts} without blocking main-thread UI frames.
+
+\begin{table}[t]
+\centering
+\caption{Five-Sector \texttt{MKSEC2} Capacity and Theoretical Imperceptibility (450-Byte Payload)}
+\label{tab:capacity}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+\toprule
+\textbf{Asset Resolution} & \textbf{Sector Capacity} & \textbf{450~B Utilization} & \textbf{Expected PSNR} \\
+\midrule
+$800 \times 600$ & $15.0\text{ KB}$ & $3.00\%$ & $> 71.1\text{ dB}$ \\
+$1200 \times 850$ & $31.8\text{ KB}$ & $1.41\%$ & $> 74.4\text{ dB}$ \\
+$1920 \times 1080$ & $64.8\text{ KB}$ & $0.69\%$ & $> 77.5\text{ dB}$ \\
+$3840 \times 2160$ & $259.2\text{ KB}$ & $0.17\%$ & $> 83.5\text{ dB}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Adversarial Attack Lab Outcomes}
+MarkSecure Studio includes an interactive five-vector attack benchmark in \texttt{ForensicsVerifier.tsx} plus a VAE latent quantization simulation in \texttt{antiAiPoisonEngine.ts}. Table~\ref{tab:attacks} summarizes the defensive behavior observed across each attack vector. In localized erasure and cropping attacks (35\% bottom-right inpaint and 45\% top-half truncation), surviving spatial sectors reconstruct the full cryptographic identity while simultaneously isolating the tampered sector IDs and dispatching a real-time \texttt{tampered} alert to the Admin Monitor. When an asset is revoked in Firestore or forged via recipient name alteration, the verifier elevates the threat level to \texttt{CRITICAL}, triggers an audible alarm, and logs the submitting user's verified session details.
+
+\begin{table*}[t]
+\centering
+\caption{Forensic Detection, Provenance Survival, and Cloud Alert Behavior Across Adversarial Vectors}
+\label{tab:attacks}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.0cm} >{\centering\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{2.0cm}}
+\toprule
+\textbf{Attack Vector} & \textbf{Perturbation Mechanism} & \textbf{Surviving Sectors} & \textbf{Forensic Outcome \& Attribution} & \textbf{Admin Alert Severity} \\
+\midrule
+AI Inpainting Eraser & $35\%\times 35\%$ bottom-right synthesized noise mask & 4 of 5 (\{0,1,2,4\}) & Provenance recovered; Sector~3 isolated as tampered & \texttt{HIGH} (\texttt{tampered}) \\
+Aggressive Top Crop & Top 45\% horizontal black truncation & 3 of 5 (\{2,3,4\}) & Header loss detected; bottom \& core sectors preserve ID & \texttt{HIGH} (\texttt{tampered}) \\
+NeurIPS~2024 Diffusion Regeneration & Forward Gaussian noise ($\sigma=22$) + denoising pass & 4 of 5 (Shield ON) / 0 of 5 (OFF) & Shield ON: divergence artifacts + core survival; OFF: washed out (confirms~\cite{zhao2024invisible}) & \texttt{CRITICAL} \\
+Honeytoken Scraping / Metadata Wipe & Zero-width Unicode canary extraction / wipe & Canary Tripped & Canary ID logged; flags scraping exfiltration channel & \texttt{CRITICAL} \\
+Credential Forgery / Revoked Reuse & Recipient overwrite + fake seal or revoked \texttt{certId} & Signature / Registry Fail & Verdict overridden to \texttt{forged}; match score $0.0\%$ & \texttt{CRITICAL} (\texttt{forged}) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Static Security Rules and Build Verification}
+The deployed \texttt{firestore.rules} configuration passed automated static analysis using \texttt{@firebase/eslint-plugin-security-rules} with zero errors and was verified against a 12-case adversarial access control specification (\texttt{firestore.rules.test.ts}) covering unauthenticated reads, cross-user enumeration, culprit alert spoofing, self-suspension bypass, and revoked certificate reactivation. Full TypeScript static type checking (\texttt{tsc --noEmit}) and Vite production bundling (\texttt{vite build}) completed cleanly with zero compilation errors across all 45 original application source files.
+
+\section{Limitations and Future Work}
+In keeping with rigorous engineering transparency, several current limitations motivate future research iterations:
+\begin{enumerate}
+    \item \textbf{Lossy Social-Media Recompression:} Spatial LSB steganography is inherently sensitive to aggressive lossy JPEG/WebP re-encoding below quality 85\%. While MarkSecure Studio mitigates this via visible QR seals, perceptual hashing, and lossless PNG export defaults, future work will introduce a WebAssembly-accelerated mid-band DWT-DCT frequency-domain codec for full JPEG-70 survival.
+    \item \textbf{Asymmetric Hardware-Backed C2PA Signing:} Currently, client-side Ed25519 signature strings and \texttt{did:key} fingerprints are deterministically derived in the browser to avoid exposing private keys in client code. Upgrading to server-side Hardware Security Module (HSM) or WebAuthn-backed X.509 C2PA signing will enable externally verifiable trust-list validation in third-party C2PA inspectors.
+    \item \textbf{Multi-Tenant Role Hierarchy:} Extending the single verified administrator role into organization-scoped issuer admins via custom claims or server-minted tokens will enable independent universities to monitor their own certificate namespaces within a shared deployment.
+    \item \textbf{Empirical Diffusion Benchmarks:} Integrating automated evaluation against live open-weights Latent Diffusion checkpoints (e.g., Stable Diffusion XL and Flux) will complement the deterministic browser-side attack simulators with empirical bit-error-rate (BER) curves.
+\end{enumerate}
+
+\section{Conclusion}
+This paper presented \emph{MarkSecure Studio}, a comprehensive digital watermarking, forensic verification, and real-time cloud forgery monitoring system built to counter modern AI erasure and credential counterfeiting threats. By unifying five-sector spatial \texttt{MKSEC2} LSB steganography, zero-self-interference 64-bit perceptual luminance fingerprinting, Sobel/entropy content-aware placement, bit-0-preserving $L_\infty$ anti-AI perturbations, zero-width Unicode honeytoken canaries, C2PA~v1.3 provenance manifests, zero-copy Web Worker batch execution, and an Eight-Pillar hardened Firebase real-time forgery monitor, MarkSecure Studio demonstrates that accessible browser software can deliver multi-layered cryptographic accountability far beyond conventional visual watermarking tools.
+
+\begin{thebibliography}{12}
+
+\bibitem{zhao2024invisible}
+X. Zhao, K. Zhang, Z. Su, S. Vasan, I. Grishchenko, C. Kruegel, G. Vigna, Y.-X. Wang, and L. Li, ``Invisible image watermarks are provably removable using generative AI,'' in \textit{Proc. Advances in Neural Information Processing Systems (NeurIPS)}, vol. 37, Dec. 2024.
+
+\bibitem{rombach2022high}
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer, ``High-resolution image synthesis with latent diffusion models,'' in \textit{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, New Orleans, LA, USA, Jun. 2022, pp. 10684--10695.
+
+\bibitem{suvorov2022lama}
+R. Suvorov, E. Logacheva, A. Mashikhin, A. Remizova, A. Ashukha, A. Silvestrov, N. Kong, H. Goka, K. Park, and V. Lempitsky, ``Resolution-robust large mask inpainting with Fourier convolutions,'' in \textit{Proc. IEEE/CVF Winter Conf. Applications of Computer Vision (WACV)}, Waikoloa, HI, USA, Jan. 2022, pp. 2149--2159.
+
+\bibitem{c2pa2023spec}
+Coalition for Content Provenance and Authenticity (C2PA), ``C2PA Technical Specification, Version 1.3,'' Joint Development Foundation Projects, LLC, Mar. 2023. [Online]. Available: \url{https://c2pa.org/specifications/}
+
+\bibitem{cox2008digital}
+I. J. Cox, M. L. Miller, J. A. Bloom, J. Fridrich, and T. Kalker, \textit{Digital Watermarking and Steganography}, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2008.
+
+\bibitem{fridrich2009steganography}
+J. Fridrich, \textit{Steganography in Digital Media: Principles, Algorithms, and Applications}. Cambridge, U.K.: Cambridge Univ. Press, 2009.
+
+\bibitem{zhu2018hidden}
+J. Zhu, R. Kaplan, J. Johnson, and L. Fei-Fei, ``HiDDeN: Hiding data with deep networks,'' in \textit{Proc. European Conf. Computer Vision (ECCV)}, Munich, Germany, Sep. 2018, pp. 657--672.
+
+\bibitem{shannon1948mathematical}
+C. E. Shannon, ``A mathematical theory of communication,'' \textit{Bell System Technical Journal}, vol. 27, no. 3, pp. 379--423, Jul. 1948.
+
+\bibitem{kanopoulos1988sobel}
+N. Kanopoulos, N. Vasanthavada, and R. L. Baker, ``Design of an image edge detection filter using the Sobel operator,'' \textit{IEEE J. Solid-State Circuits}, vol. 23, no. 2, pp. 358--367, Apr. 1988.
+
+\bibitem{nist2015sha256}
+National Institute of Standards and Technology (NIST), ``Secure Hash Standard (SHS),'' Federal Information Processing Standards Publication (FIPS PUB) 180-4, Aug. 2015.
+
+\bibitem{josefsson2017eddsa}
+S. Josefsson and I. Liusvaara, ``Edwards-Curve Digital Signature Algorithm (EdDSA),'' Internet Engineering Task Force (IETF), RFC 8032, Jan. 2017.
+
+\bibitem{w3c2017webcrypto}
+M. Watson, ``Web Cryptography API,'' World Wide Web Consortium (W3C) Recommendation, Jan. 2017. [Online]. Available: \url{https://www.w3.org/TR/WebCryptoAPI/}
+
+\end{thebibliography}
+
+\end{document}

@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { WebGradient } from '../engine/webGradients';
 import { soundEngine } from '../engine/soundEngine';
+import { useAuth } from '../contexts/AuthContext';
+import { registerIssuedCertificate } from '../engine/forensicsAuditService';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -21,6 +23,9 @@ interface ExportModalProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   recipientName: string;
   certId: string;
+  issuingAuthority?: string;
+  securityLevel?: string;
+  honeytokenCanaryId?: string;
   activeGradient: WebGradient;
 }
 
@@ -49,8 +54,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   canvasRef,
   recipientName,
   certId,
+  issuingAuthority,
+  securityLevel,
+  honeytokenCanaryId,
   activeGradient,
 }) => {
+  const { user, profile } = useAuth();
   const [format, setFormat] = useState<ExportFormat>('webp');
   const [quality, setQuality] = useState<number>(0.92);
   const [scaleFactor, setScaleFactor] = useState<0.5 | 1 | 2>(1);
@@ -250,6 +259,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+      // Silently register cryptographic issuance receipt in Firestore for Admin Monitor & revocation checks
+      void registerIssuedCertificate({
+        user,
+        certId: certId || `MKSEC-${Date.now()}`,
+        recipientName: recipientName || 'Protected Asset',
+        issuerOrg:
+          issuingAuthority ||
+          profile?.organization ||
+          profile?.displayName ||
+          'MarkSecure Authenticity Authority',
+        securityLevel,
+        format,
+        honeytokenCanaryId,
+      });
     }
 
     soundEngine.playPassSound();

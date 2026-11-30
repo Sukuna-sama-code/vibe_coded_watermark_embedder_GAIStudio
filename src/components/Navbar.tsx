@@ -31,6 +31,7 @@ import {
   Type,
   LayoutGrid,
   ShieldCheck,
+  ShieldAlert,
   Bookmark,
   Layers,
   Zap,
@@ -39,8 +40,12 @@ import {
   CornerDownLeft,
   LogOut,
   Building2,
+  Scale,
+  BookOpen,
+  FileText,
 } from 'lucide-react';
 import type { UserProfileData } from '../contexts/AuthContext';
+import type { LegalTab } from './LegalModal';
 
 interface NavbarProps {
   currentMode: MediaMode;
@@ -57,6 +62,7 @@ interface NavbarProps {
   onOpenFeedback?: () => void;
   onOpenDefaultImage?: (tab?: 'image' | 'certificate' | 'photo') => void;
   activeGradient: WebGradient;
+  autoCyclePalette?: boolean;
   customBrandLogo: string | null;
   atmosphere: 'radiant' | 'velvet' | 'sunset';
   onSelectAtmosphere: (atm: 'radiant' | 'velvet' | 'sunset') => void;
@@ -67,8 +73,11 @@ interface NavbarProps {
   uiLayout?: 'modern' | 'classic';
   onToggleLayout?: () => void;
   userProfile?: UserProfileData | null;
+  isAdmin?: boolean;
+  openAlertCount?: number;
   onSignOut?: () => Promise<void> | void;
   onUpdateOrganization?: (orgName: string) => Promise<void> | void;
+  onOpenLegal?: (tab?: LegalTab) => void;
 }
 
 type SearchCategory =
@@ -105,6 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenFeedback,
   onOpenDefaultImage,
   activeGradient,
+  autoCyclePalette = false,
   customBrandLogo,
   onLoadSampleCert,
   onLoadSamplePhoto,
@@ -113,8 +123,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   uiLayout = 'modern',
   onToggleLayout,
   userProfile,
+  isAdmin = false,
+  openAlertCount = 0,
   onSignOut,
   onUpdateOrganization,
+  onOpenLegal,
 }) => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(soundEngine.getSoundEnabled());
   const [isFinderOpen, setIsFinderOpen] = useState<boolean>(false);
@@ -258,6 +271,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         badge: 'Mode',
         action: () => onSelectMode('batch'),
       },
+      ...(isAdmin
+        ? [
+            {
+              id: 'ws-admin',
+              title: 'Admin Real-Time Forgery Monitor & Form XIV Packet',
+              subtitle: 'Live tamper alerts, culprit attribution, certificate revocation, user controls & copyright files',
+              category: 'Workspaces' as const,
+              keywords: 'admin monitor forgery alerts suspend revoke copyright form xiv',
+              badge: 'Admin',
+              action: () => onSelectMode('admin'),
+            },
+          ]
+        : []),
 
       // Batch Sub-Tabs
       {
@@ -501,6 +527,37 @@ export const Navbar: React.FC<NavbarProps> = ({
         badge: 'Modal',
         action: () => onOpenGuide(),
       },
+      {
+        id: 'tool-ieee-paper-pdf',
+        title: 'Download IEEE Research Paper (PDF)',
+        subtitle: 'Download the 7-page two-column IEEE manuscript on MarkSecure Studio architecture & LSB steganography',
+        category: 'Tools',
+        keywords: 'ieee research paper pdf manuscript download latex steganography',
+        badge: 'PDF',
+        action: () => {
+          const a = document.createElement('a');
+          a.href = '/research/MarkSecure_Studio_IEEE_Research_Paper.pdf';
+          a.download = 'MarkSecure_Studio_IEEE_Research_Paper.pdf';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        },
+      },
+      ...(onSignOut
+        ? [
+            {
+              id: 'tool-sign-out',
+              title: 'Sign Out & Open Sign-In / Register Screen',
+              subtitle: 'Sign out of your current Google or GitHub session to view the login screen or switch accounts',
+              category: 'Tools' as const,
+              keywords: 'sign out logout login sign in register switch account profile',
+              badge: 'Auth',
+              action: async () => {
+                await onSignOut();
+              },
+            },
+          ]
+        : []),
       ...(onOpenFeedback
         ? [
             {
@@ -552,11 +609,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         },
       },
     ],
-    [currentMode, uiLayout, soundEnabled]
+    [currentMode, uiLayout, soundEnabled, isAdmin]
   );
 
-  // Build searchable results including dynamic matches from the 300 Samples Library when query is non-empty or Samples category selected
+  // Build searchable results only when Finder modal is actually open
   const searchResults = useMemo(() => {
+    if (!isFinderOpen) return [];
     const q = searchQuery.toLowerCase().trim();
 
     const matchedStatic = baseSearchItems.filter((item) => {
@@ -647,7 +705,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
 
     return [...matchedStatic, ...sampleMatches];
-  }, [baseSearchItems, searchQuery, searchCategory]);
+  }, [isFinderOpen, baseSearchItems, searchQuery, searchCategory]);
 
   // Reset highlighted index when query/category changes
   useEffect(() => {
@@ -667,6 +725,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (e.key === 'Escape') {
         setIsFinderOpen(false);
         setIsShareOpen(false);
+        setIsAccountOpen(false);
         return;
       }
 
@@ -703,7 +762,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <div className="flex flex-col z-30 sticky top-0 shrink-0">
+    <div className="flex flex-col z-40 sticky top-0 shrink-0">
       {/* Dynamic Active WebGradients Accent Bar */}
       <div
         className="h-[2.5px] w-full transition-all duration-500 shadow-md"
@@ -713,19 +772,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         }}
       />
 
-      <header className="h-14 border-b border-white/10 bg-black/60 backdrop-blur-xl px-2 sm:px-4 lg:px-5 flex items-center justify-between gap-2 w-full transition-all overflow-hidden shrink-0">
+      <header className="h-14 border-b border-white/10 bg-[#10060e]/94 px-2 sm:px-3 lg:px-4 flex items-center justify-between gap-1.5 sm:gap-2 w-full transition-colors overflow-visible shrink-0">
         {/* Zone 1: Brand Logo & Wordmark enclosed in subtle tone-matched container */}
         <div
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border transition-all duration-300 shrink-0"
+          className="flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-xl border transition-colors duration-200 shrink-0 bg-black/30"
           style={{
-            backgroundColor: 'transparent',
             borderColor: 'rgba(255, 255, 255, 0.12)',
-            backdropFilter: 'blur(8px)',
           }}
         >
           <button
             onClick={onOpenLogoModal}
-            className="group relative w-7 sm:w-8 h-7 sm:h-8 rounded-lg bg-black/40 border border-white/20 hover:border-white/40 flex items-center justify-center text-white transition-all overflow-hidden shrink-0 cursor-pointer shadow-md"
+            className="group relative w-7 h-7 rounded-lg bg-black/40 border border-white/20 hover:border-white/40 flex items-center justify-center text-white transition-all overflow-hidden shrink-0 cursor-pointer shadow-md"
             style={{ borderColor: `${activeGradient.primaryColor}55` }}
             title="Click to view or change official logo"
             aria-label="Official app logo"
@@ -747,14 +804,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 e.preventDefault();
                 onSelectMode('image');
               }}
-              className="text-xs sm:text-sm lg:text-base font-bold tracking-tight text-white font-display leading-none whitespace-nowrap"
+              className="text-xs sm:text-sm font-bold tracking-tight text-white font-display leading-none whitespace-nowrap"
             >
               MarkSecure <span className="theme-gradient-text font-black">Studio</span>
             </a>
           </div>
         </div>
 
-        {/* Zone 2: Primary Workspace Modes (AI Hub completely removed) */}
+        {/* Zone 2: Primary Workspace Modes */}
         <nav className="flex items-center gap-0.5 bg-black/50 border border-white/10 p-0.5 sm:p-1 rounded-xl shadow-inner shadow-black/40 shrink-0">
           <button
             onClick={() => onSelectMode('image')}
@@ -766,7 +823,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }
                 : {}
             }
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               currentMode === 'image'
                 ? 'text-white font-semibold'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
@@ -774,8 +831,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Image Watermark & Steganography Studio"
           >
             <ImageIcon className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Image Studio</span>
-            <span className="lg:hidden">Studio</span>
+            <span className="hidden 2xl:inline">Image Studio</span>
+            <span className="2xl:hidden">Studio</span>
           </button>
 
           <button
@@ -788,7 +845,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }
                 : {}
             }
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               currentMode === 'verify'
                 ? 'text-white font-semibold'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
@@ -796,8 +853,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Verify Forensics & Extract Steganography"
           >
             <FileSearch className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden lg:inline">Verify Forensics</span>
-            <span className="lg:hidden">Verify</span>
+            <span className="hidden 2xl:inline">Verify Forensics</span>
+            <span className="2xl:hidden">Verify</span>
           </button>
 
           <button
@@ -810,7 +867,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }
                 : {}
             }
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               currentMode === 'batch'
                 ? 'text-white font-semibold'
                 : 'text-neutral-400 hover:text-white hover:bg-white/5'
@@ -818,12 +875,41 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Batch CSV, Image Samples & 4K Batch Processor"
           >
             <GraduationCap className="w-3.5 h-3.5 text-amber-300" />
-            <span className="hidden lg:inline">Batch &amp; CSV</span>
-            <span className="lg:hidden">Batch</span>
+            <span className="hidden 2xl:inline">Batch &amp; CSV</span>
+            <span className="2xl:hidden">Batch</span>
           </button>
+
+          {isAdmin && (
+            <button
+              onClick={() => onSelectMode('admin')}
+              style={
+                currentMode === 'admin'
+                  ? {
+                      backgroundImage: activeGradient.css,
+                      boxShadow: `0 3px 12px ${activeGradient.primaryColor}55`,
+                    }
+                  : {}
+              }
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                currentMode === 'admin'
+                  ? 'text-white font-semibold'
+                  : 'text-rose-200 hover:text-white hover:bg-rose-500/15'
+              }`}
+              title="Admin Real-Time Forgery Monitor, Form XIV & IEEE Paper"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+              <span className="hidden 2xl:inline">Security Monitor</span>
+              <span className="2xl:hidden">Monitor</span>
+              {openAlertCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded bg-rose-500 text-white text-[10px] font-bold font-mono tabular-nums">
+                  {openAlertCount}
+                </span>
+              )}
+            </button>
+          )}
         </nav>
 
-        {/* Zone 3: Default Image, Expanded Universal Search Bar, Share, Palette, Sound, Save Project, Export & Guide */}
+        {/* Zone 3: Default Image, Universal Search, Share, Palette, Sound, Save, Export, Guide & Profile */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 z-20">
           {onOpenDefaultImage && (
             <button
@@ -831,30 +917,30 @@ export const Navbar: React.FC<NavbarProps> = ({
                 soundEngine.playLockClick();
                 onOpenDefaultImage('image');
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 rounded-xl border border-amber-400/35 transition-all cursor-pointer shadow-sm shrink-0 font-semibold whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2 py-1.5 text-xs text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 rounded-xl border border-amber-400/35 transition-all cursor-pointer shadow-sm shrink-0 font-semibold whitespace-nowrap"
               title="Browse Default Image Library: Image Samples, Certificate Samples & 4K Photo Samples"
             >
               <Images className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Default Image</span>
+              <span className="hidden 2xl:inline">Default Image</span>
+              <span className="hidden lg:inline 2xl:hidden">Samples</span>
             </button>
           )}
 
-          {/* Expanded Universal Search Bar (Reclaims AI Hub space cleanly) */}
+          {/* Compact Universal Search Bar */}
           <button
             onClick={() => {
               soundEngine.playLockClick();
               setIsFinderOpen(true);
             }}
-            className="flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 text-xs text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/15 hover:border-amber-400/45 transition-all cursor-pointer shadow-sm shrink-0 md:w-48 xl:w-64 whitespace-nowrap"
+            className="flex items-center justify-between gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/15 hover:border-amber-400/45 transition-all cursor-pointer shadow-sm shrink-0 md:w-32 xl:w-40 2xl:w-48 whitespace-nowrap"
             title="Universal Search across all tabs, presets, tools & 300 samples (Ctrl+K)"
             aria-label="Open Universal Search"
           >
             <span className="flex items-center gap-1.5 truncate">
               <Search className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span className="hidden md:inline truncate text-neutral-400">Search everything...</span>
-              <span className="md:hidden font-medium">Search</span>
+              <span className="hidden md:inline truncate text-neutral-400">Search...</span>
             </span>
-            <kbd className="hidden lg:inline text-[10px] px-1.5 py-0.2 rounded bg-black/50 text-neutral-300 font-mono border border-white/15 shrink-0">
+            <kbd className="hidden xl:inline text-[10px] px-1.5 py-0.2 rounded bg-black/50 text-neutral-300 font-mono border border-white/15 shrink-0">
               ⌘K
             </kbd>
           </button>
@@ -869,26 +955,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Get Public Shareable Link"
           >
             <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden xl:inline font-semibold">Share</span>
+            <span className="hidden 2xl:inline font-semibold">Share</span>
           </button>
 
           {/* Theme Palette */}
           <button
             onClick={onOpenPaletteModal}
-            className="flex items-center gap-1 px-2 py-1.5 text-xs text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm group shrink-0"
-            title="Change Studio Theme & Background Palette"
+            className="relative flex items-center gap-1 px-2 py-1.5 text-xs text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 hover:border-white/20 transition-all cursor-pointer shadow-sm group shrink-0"
+            title={
+              autoCyclePalette
+                ? 'Live Color Palette Auto-Cycle: ON — Click to configure or stop'
+                : 'Change Studio Theme, Background Palette & Live Auto-Cycle'
+            }
           >
             <span
-              className="w-3.5 h-3.5 rounded-full shadow-sm shrink-0 border border-white/30"
+              className="w-3.5 h-3.5 rounded-full shadow-sm shrink-0 border border-white/30 transition-all duration-700"
               style={{ backgroundImage: activeGradient.css }}
             />
             <Palette className="w-3.5 h-3.5 text-neutral-300 group-hover:text-white transition-colors" />
+            {autoCyclePalette && (
+              <span
+                className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-black animate-pulse"
+                aria-label="Live color palette cycling active"
+              />
+            )}
           </button>
 
           {/* Sound Toggle */}
           <button
             onClick={handleToggleSound}
-            className={`p-1.5 sm:p-2 rounded-lg border transition-all cursor-pointer shadow-sm shrink-0 ${
+            className={`p-1.5 rounded-lg border transition-all cursor-pointer shadow-sm shrink-0 ${
               soundEnabled
                 ? 'bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25'
                 : 'bg-white/5 border-white/10 text-neutral-400 hover:text-white hover:bg-white/10'
@@ -897,9 +993,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="Toggle sound design"
           >
             {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-amber-300" />
+              <Volume2 className="w-3.5 h-3.5 text-amber-300" />
             ) : (
-              <VolumeX className="w-4 h-4 text-neutral-500" />
+              <VolumeX className="w-3.5 h-3.5 text-neutral-500" />
             )}
           </button>
 
@@ -910,11 +1006,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 soundEngine.playPassSound();
                 onSaveCheckpoint();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:text-white bg-cyan-500/15 hover:bg-cyan-500/25 rounded-xl border border-cyan-400/35 transition-all cursor-pointer shadow-sm shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-cyan-200 hover:text-white bg-cyan-500/15 hover:bg-cyan-500/25 rounded-xl border border-cyan-400/35 transition-all cursor-pointer shadow-sm shrink-0 whitespace-nowrap"
               title="Save Project Checkpoint (Full Studio ZIP Archive Download)"
             >
               <Archive className="w-3.5 h-3.5 text-cyan-300" />
-              <span className="hidden sm:inline">Save Project</span>
+              <span className="hidden 2xl:inline">Save Project</span>
+              <span className="hidden xl:inline 2xl:hidden">Save</span>
             </button>
           )}
 
@@ -929,20 +1026,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Export with WebP/AVIF/JPEG/PNG Side-by-Side Quality Comparison"
           >
             <Download className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Export</span>
+            <span className="hidden sm:inline">Export</span>
           </button>
 
           {/* Guide Button */}
           <button
             onClick={onOpenGuide}
-            className="p-1.5 sm:p-2 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 transition-all border border-white/15 hover:border-white/30 cursor-pointer shadow-sm shrink-0"
+            className="p-1.5 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 transition-all border border-white/15 hover:border-white/30 cursor-pointer shadow-sm shrink-0"
             title="Interactive Guide & Feature Walkthrough"
             aria-label="Open Guide Modal"
           >
-            <HelpCircle className="w-4 h-4" style={{ color: activeGradient.secondaryColor }} />
+            <HelpCircle className="w-3.5 h-3.5" style={{ color: activeGradient.secondaryColor }} />
           </button>
 
-          {/* Authenticated Account Menu */}
+          {/* Authenticated Account Menu Trigger (Always visible inside header bounds) */}
           {userProfile && (
             <div className="relative shrink-0">
               <button
@@ -951,16 +1048,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   soundEngine.playLockClick();
                   setIsAccountOpen((prev) => !prev);
                 }}
-                className="flex items-center gap-1.5 p-1 pr-2 rounded-full bg-white/5 hover:bg-white/12 border border-white/15 hover:border-white/30 transition-all cursor-pointer"
-                title={`${userProfile.displayName} (${userProfile.email})`}
+                className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/35 transition-all cursor-pointer shadow-sm"
+                title={`Account & Profile: ${userProfile.displayName} (${userProfile.email})`}
                 aria-label="Open account menu"
+                aria-expanded={isAccountOpen}
               >
                 {userProfile.photoURL ? (
                   <img
                     src={userProfile.photoURL}
                     alt={userProfile.displayName}
                     referrerPolicy="no-referrer"
-                    className="w-6 h-6 rounded-full object-cover border border-white/25"
+                    className="w-6 h-6 rounded-full object-cover border border-white/30"
                   />
                 ) : (
                   <span
@@ -970,103 +1068,160 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {(userProfile.displayName || 'M').charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span className="hidden 2xl:inline text-xs font-medium text-neutral-200 max-w-[96px] truncate">
+                <span className="hidden sm:inline text-xs font-semibold text-white max-w-[78px] truncate">
                   {userProfile.displayName.split(' ')[0]}
                 </span>
               </button>
-
-              {isAccountOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setIsAccountOpen(false)}
-                  />
-                  <div
-                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-neutral-950/95 border shadow-2xl backdrop-blur-2xl overflow-hidden z-50"
-                    style={{ borderColor: `${activeGradient.primaryColor}45` }}
-                  >
-                    <div className="h-[3px] w-full" style={{ backgroundImage: activeGradient.css }} />
-                    <div className="p-4 space-y-3.5">
-                      <div className="flex items-center gap-3">
-                        {userProfile.photoURL ? (
-                          <img
-                            src={userProfile.photoURL}
-                            alt={userProfile.displayName}
-                            referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0"
-                          />
-                        ) : (
-                          <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
-                            style={{ backgroundImage: activeGradient.css }}
-                          >
-                            {(userProfile.displayName || 'M').charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-white truncate">
-                            {userProfile.displayName}
-                          </div>
-                          <div className="text-[11px] text-neutral-400 truncate">
-                            {userProfile.email}
-                          </div>
-                          <div className="text-[10px] text-neutral-500 mt-0.5">
-                            Signed in with{' '}
-                            {userProfile.provider === 'github.com' ? 'GitHub' : 'Google (Gmail)'}
-                          </div>
-                        </div>
-                      </div>
-
-                      {onUpdateOrganization && (
-                        <div className="pt-2.5 border-t border-white/10 space-y-1.5">
-                          <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
-                            <Building2 className="w-3 h-3 text-neutral-400" />
-                            <span>Issuing Organization</span>
-                          </label>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              maxLength={120}
-                              value={orgInput}
-                              onChange={(e) => setOrgInput(e.target.value)}
-                              placeholder="Your studio or brand name"
-                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/35"
-                            />
-                            <button
-                              type="button"
-                              onClick={handleSaveOrg}
-                              className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer shrink-0"
-                            >
-                              {orgSaved ? 'Saved' : 'Save'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {onSignOut && (
-                        <div className="pt-2.5 border-t border-white/10">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setIsAccountOpen(false);
-                              soundEngine.playLockClick();
-                              await onSignOut();
-                            }}
-                            className="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                          >
-                            <LogOut className="w-3.5 h-3.5" />
-                            <span>Sign Out</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
           )}
         </div>
       </header>
+
+      {/* Fixed Top-Level Account Popover (Renders cleanly above ControlPanel & Canvas) */}
+      {userProfile && isAccountOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-[100] bg-black/25"
+            onClick={() => setIsAccountOpen(false)}
+          />
+          <div
+            className="fixed top-[62px] right-3 sm:right-5 w-72 sm:w-80 rounded-2xl bg-neutral-950/95 border shadow-2xl backdrop-blur-2xl overflow-hidden z-[110] animate-in fade-in duration-150"
+            style={{ borderColor: `${activeGradient.primaryColor}55` }}
+          >
+            <div className="h-[3px] w-full" style={{ backgroundImage: activeGradient.css }} />
+            <div className="p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  {userProfile.photoURL ? (
+                    <img
+                      src={userProfile.photoURL}
+                      alt={userProfile.displayName}
+                      referrerPolicy="no-referrer"
+                      className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0"
+                    />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
+                      style={{ backgroundImage: activeGradient.css }}
+                    >
+                      {(userProfile.displayName || 'M').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-white truncate">
+                      {userProfile.displayName}
+                    </div>
+                    <div className="text-[11px] text-neutral-400 truncate">
+                      {userProfile.email}
+                    </div>
+                    <div className="text-[10px] text-neutral-500 mt-0.5">
+                      Signed in with{' '}
+                      {userProfile.provider === 'github.com' ? 'GitHub' : 'Google (Gmail)'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAccountOpen(false)}
+                  className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0 self-start"
+                  aria-label="Close account menu"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {onUpdateOrganization && (
+                <div className="pt-2.5 border-t border-white/10 space-y-1.5">
+                  <label className="text-[11px] font-medium text-neutral-300 flex items-center gap-1.5">
+                    <Building2 className="w-3 h-3 text-neutral-400" />
+                    <span>Issuing Organization</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={orgInput}
+                      onChange={(e) => setOrgInput(e.target.value)}
+                      placeholder="Your studio or brand name"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/35"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveOrg}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer shrink-0"
+                    >
+                      {orgSaved ? 'Saved' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Direct IEEE Research Paper Downloads (1-click access from any screen) */}
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <a
+                  href="/research/MarkSecure_Studio_IEEE_Research_Paper.pdf"
+                  download="MarkSecure_Studio_IEEE_Research_Paper.pdf"
+                  onClick={() => {
+                    soundEngine.playPassSound();
+                    setIsAccountOpen(false);
+                  }}
+                  style={{ backgroundImage: activeGradient.css }}
+                  className="w-full py-2 px-3 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-opacity hover:opacity-95"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Download IEEE Research Paper (PDF)</span>
+                </a>
+                <a
+                  href="/research/MarkSecure_Studio_IEEE_Research_Paper.tex"
+                  download="MarkSecure_Studio_IEEE_Research_Paper.tex"
+                  onClick={() => {
+                    soundEngine.playLockClick();
+                    setIsAccountOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-300 hover:text-white text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3 h-3 text-neutral-400" />
+                  <span>Download LaTeX Manuscript (.tex)</span>
+                </a>
+              </div>
+
+              {onOpenLegal && (
+                <div className="pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAccountOpen(false);
+                      soundEngine.playLockClick();
+                      onOpenLegal('license');
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-200 hover:text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Scale className="w-3.5 h-3.5 text-neutral-300" />
+                    <span>Copyright, License &amp; Privacy</span>
+                  </button>
+                </div>
+              )}
+
+              {onSignOut && (
+                <div className="pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsAccountOpen(false);
+                      soundEngine.playLockClick();
+                      await onSignOut();
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Optional Classic Sub-Header Quick-Access Strip (strictly non-repeating items only) */}
       {uiLayout === 'classic' && (

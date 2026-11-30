@@ -333,16 +333,16 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 animate-in fade-in duration-150">
       <div
-        className="w-full max-w-6xl h-[90vh] flex flex-col bg-neutral-950/95 border rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl"
+        className="w-full max-w-6xl h-[90vh] flex flex-col bg-[#120710] border rounded-2xl shadow-2xl overflow-hidden"
         style={{
           boxShadow: `0 0 50px ${activeGradient.primaryColor}30, 0 20px 40px rgba(0,0,0,0.85)`,
           borderColor: `${activeGradient.primaryColor}45`,
         }}
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-4 bg-neutral-900/60 backdrop-blur-lg shrink-0">
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-4 bg-[#180a16] shrink-0">
           <div className="flex items-center gap-3">
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg shrink-0"
@@ -476,7 +476,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                 <div
                   key={sample.id}
                   onClick={() => handleLoadWebImageToStudio(sample)}
-                  className="group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/80 hover:border-white/40 hover:bg-neutral-800/90 transition-all overflow-hidden shadow-lg cursor-pointer backdrop-blur-sm min-h-[310px]"
+                  className="cv-auto group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/90 hover:border-white/40 hover:bg-neutral-800/90 transition-colors overflow-hidden shadow-lg cursor-pointer min-h-[310px]"
                 >
                   {/* Thumbnail Image Banner */}
                   <div className="relative w-full h-44 bg-neutral-950 overflow-hidden shrink-0">
@@ -485,7 +485,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                       alt={sample.title}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.src = SAMPLE_PHOTOGRAPH_URL;
@@ -494,13 +494,13 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
                     <div className="absolute top-2 left-2 flex items-center gap-1.5 pointer-events-none">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-white border border-white/20 backdrop-blur-md">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/85 text-white border border-white/20">
                         {sample.badge}
                       </span>
                     </div>
 
                     <div className="absolute top-2 right-2 pointer-events-none">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/80 text-neutral-300 border border-white/15 backdrop-blur-md">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/85 text-neutral-300 border border-white/15">
                         {sample.resolution}
                       </span>
                     </div>
@@ -565,7 +565,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                 <div
                   key={cert.id}
                   onClick={() => handleLoadCertificateToStudio(cert)}
-                  className="group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/80 hover:border-white/40 hover:bg-neutral-800/90 transition-all overflow-hidden shadow-lg cursor-pointer backdrop-blur-sm min-h-[310px]"
+                  className="cv-auto group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/90 hover:border-white/40 hover:bg-neutral-800/90 transition-colors overflow-hidden shadow-lg cursor-pointer min-h-[310px]"
                 >
                   {/* Real Certificate Preview Banner with Authentic Heraldry */}
                   <div
@@ -707,7 +707,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                 <div
                   key={sample.id}
                   onClick={() => handleLoadWebImageToStudio(sample)}
-                  className="group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/80 hover:border-white/40 hover:bg-neutral-800/90 transition-all overflow-hidden shadow-lg cursor-pointer backdrop-blur-sm min-h-[310px]"
+                  className="cv-auto group relative flex flex-col justify-between rounded-xl border border-white/15 bg-neutral-900/90 hover:border-white/40 hover:bg-neutral-800/90 transition-colors overflow-hidden shadow-lg cursor-pointer min-h-[310px]"
                 >
                   {/* Thumbnail Banner */}
                   <div className="relative w-full h-44 bg-neutral-950 overflow-hidden shrink-0">
@@ -716,7 +716,7 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                       alt={sample.title}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.src = SAMPLE_PHOTOGRAPH_URL;
@@ -725,13 +725,13 @@ export const DefaultImageModal: React.FC<DefaultImageModalProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
                     <div className="absolute top-2 left-2 flex items-center gap-1.5 pointer-events-none">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-cyan-300 border border-cyan-400/40 backdrop-blur-md">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/85 text-cyan-300 border border-cyan-400/40">
                         {sample.badge}
                       </span>
                     </div>
 
                     <div className="absolute top-2 right-2 pointer-events-none">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/80 text-white border border-white/20 backdrop-blur-md font-bold">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/85 text-white border border-white/20 font-bold">
                         {sample.resolution}
                       </span>
                     </div>
