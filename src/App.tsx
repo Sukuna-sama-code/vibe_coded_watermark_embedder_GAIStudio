@@ -944,16 +944,19 @@ export default function App() {
         </div>
       )}
 
-      {/* Temporary Reverted Notification Toast */}
+      {/* Temporary Reverted Notification Toast (Floating, zero layout shift) */}
       {revertToast && (
-        <div className="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2 text-xs text-emerald-200 flex items-center justify-between z-30 shrink-0 animate-in fade-in duration-150">
-          <span className="font-medium">{revertToast}</span>
-          <button
-            onClick={() => setRevertToast(null)}
-            className="text-emerald-300 hover:text-white text-xs px-2 py-0.5 rounded cursor-pointer"
-          >
-            ✕
-          </button>
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none max-w-[calc(100vw-2rem)]">
+          <div className="pointer-events-auto bg-emerald-950/95 border border-emerald-500/40 rounded-xl px-4 py-2 text-xs text-emerald-200 flex items-center gap-3 shadow-2xl animate-in fade-in duration-150">
+            <span className="font-medium">{revertToast}</span>
+            <button
+              onClick={() => setRevertToast(null)}
+              className="text-emerald-300 hover:text-white text-xs px-1.5 py-0.5 rounded cursor-pointer"
+              aria-label="Dismiss layout toast"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
 
@@ -1128,51 +1131,57 @@ export default function App() {
         )}
       </main>
 
-      {/* Real-Time Admin Forgery Notification Toast */}
+      {/* Real-Time Admin Forgery Notification Toast (Floating bottom-right, zero UI interference) */}
       {isAdmin && liveAlertToast && (
-        <div className="fixed top-[68px] right-4 z-[95] w-[360px] max-w-[calc(100vw-2rem)] rounded-2xl bg-[#160812]/96 border border-rose-500/50 shadow-2xl overflow-hidden animate-in fade-in duration-150">
-          <div className="h-[3px] w-full bg-rose-500" />
-          <div className="p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                <span className="text-xs font-bold uppercase tracking-wide text-rose-300">
-                  Real-Time {liveAlertToast.verdict.toUpperCase()} Alert
+        <div className="fixed bottom-4 right-4 z-[95] pointer-events-none max-w-[calc(100vw-2rem)]">
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto w-[348px] max-w-full rounded-2xl bg-[#160812]/96 border border-rose-500/50 shadow-2xl overflow-hidden animate-in fade-in duration-150"
+          >
+            <div className="h-[3px] w-full bg-rose-500" />
+            <div className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span className="text-xs font-bold uppercase tracking-wide text-rose-300">
+                    Real-Time {liveAlertToast.verdict.toUpperCase()} Alert
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLiveAlertToast(null)}
+                  className="p-0.5 rounded text-neutral-400 hover:text-white cursor-pointer"
+                  aria-label="Dismiss alert notification"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="text-xs text-white font-semibold">
+                Suspect / Actor: {liveAlertToast.actorDisplayName}{' '}
+                <span className="font-mono text-neutral-300 font-normal">
+                  ({liveAlertToast.actorEmail})
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setLiveAlertToast(null)}
-                className="p-0.5 rounded text-neutral-400 hover:text-white cursor-pointer"
-                aria-label="Dismiss alert notification"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            <div className="text-xs text-white font-semibold">
-              Suspect / Actor: {liveAlertToast.actorDisplayName}{' '}
-              <span className="font-mono text-neutral-300 font-normal">
-                ({liveAlertToast.actorEmail})
-              </span>
-            </div>
-            <p className="text-[11px] text-neutral-300 line-clamp-2 leading-relaxed">
-              {liveAlertToast.tamperSummary}
-            </p>
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[10px] font-mono text-neutral-400 truncate">
-                Cert: {liveAlertToast.certId}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentMode('admin');
-                  setLiveAlertToast(null);
-                }}
-                style={{ backgroundImage: activeGradient.css }}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer shrink-0"
-              >
-                Inspect in Monitor
-              </button>
+              <p className="text-[11px] text-neutral-300 line-clamp-2 leading-relaxed">
+                {liveAlertToast.tamperSummary}
+              </p>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[10px] font-mono text-neutral-400 truncate">
+                  Cert: {liveAlertToast.certId}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentMode('admin');
+                    setLiveAlertToast(null);
+                  }}
+                  style={{ backgroundImage: activeGradient.css }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white cursor-pointer shrink-0"
+                >
+                  Inspect in Monitor
+                </button>
+              </div>
             </div>
           </div>
         </div>

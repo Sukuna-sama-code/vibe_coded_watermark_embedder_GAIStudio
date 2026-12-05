@@ -894,15 +894,53 @@ export const AdminMonitor: React.FC<AdminMonitorProps> = ({
                     7-page two-column A4 IEEE PDF complete with Title, Abstract, Sections I–IX, vector Fig. 1 &amp; Fig. 2, Equations (1)–(13), Algorithm 1, Tables I–V, and References [1]–[12].
                   </p>
                 </div>
-                <a
-                  href="/research/MarkSecure_Studio_IEEE_Research_Paper.pdf"
-                  download="MarkSecure_Studio_IEEE_Research_Paper.pdf"
-                  style={{ backgroundImage: activeGradient.css }}
-                  className="py-2 px-3 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1.5 shadow-sm"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download IEEE PDF (.pdf)</span>
-                </a>
+                <div className="space-y-1.5">
+                  <a
+                    href="/research/MarkSecure_Studio_IEEE_Research_Paper.pdf"
+                    download="MarkSecure_Studio_IEEE_Research_Paper.pdf"
+                    style={{ backgroundImage: activeGradient.css }}
+                    className="py-2 px-3 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download IEEE PDF (.pdf)</span>
+                  </a>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <a
+                      href="/research/MarkSecure_Studio_Conference_Abstract.pdf"
+                      download="MarkSecure_Studio_Conference_Abstract.pdf"
+                      className="py-2 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-semibold text-emerald-200 hover:text-white flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>Abstract (PDF)</span>
+                    </a>
+                    <a
+                      href="/research/MarkSecure_Studio_Abstract.docx"
+                      download="MarkSecure_Studio_Abstract.docx"
+                      className="py-2 px-2.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-xs font-semibold text-cyan-200 hover:text-white flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>Abstract (.docx)</span>
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <a
+                      href="/research/MarkSecure_Studio_ICCT2026_Presentation.pptx"
+                      download="MarkSecure_Studio_ICCT2026_Presentation.pptx"
+                      className="py-2 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-semibold text-amber-200 hover:text-white flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>ICCT PPT (.pptx)</span>
+                    </a>
+                    <a
+                      href="/research/MarkSecure_Studio_Workflow_and_Issuer_Guide.pdf"
+                      download="MarkSecure_Studio_Workflow_and_Issuer_Guide.pdf"
+                      className="py-2 px-2.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-xs font-semibold text-indigo-200 hover:text-white flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>Issuer Guide (PDF)</span>
+                    </a>
+                  </div>
+                </div>
               </div>
 
               {/* Camera-Ready Two-Column Interactive Preview & Print */}

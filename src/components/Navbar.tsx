@@ -772,7 +772,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         }}
       />
 
-      <header className="h-14 border-b border-white/10 bg-[#10060e]/94 px-2 sm:px-3 lg:px-4 flex items-center justify-between gap-1.5 sm:gap-2 w-full transition-colors overflow-visible shrink-0">
+      <header className="h-14 border-b border-white/10 bg-[#10060e]/94 px-2 sm:px-3 lg:px-4 flex items-center justify-between gap-1.5 sm:gap-2 w-full max-w-full transition-colors overflow-x-clip overflow-y-visible shrink-0">
         {/* Zone 1: Brand Logo & Wordmark enclosed in subtle tone-matched container */}
         <div
           className="flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-xl border transition-colors duration-200 shrink-0 bg-black/30"
@@ -890,7 +890,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }
                   : {}
               }
-              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+              className={`relative flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                 currentMode === 'admin'
                   ? 'text-white font-semibold'
                   : 'text-rose-200 hover:text-white hover:bg-rose-500/15'
@@ -901,8 +901,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden 2xl:inline">Security Monitor</span>
               <span className="2xl:hidden">Monitor</span>
               {openAlertCount > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded bg-rose-500 text-white text-[10px] font-bold font-mono tabular-nums">
-                  {openAlertCount}
+                <span
+                  aria-label={`${openAlertCount} open security alerts`}
+                  className="pointer-events-none absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] leading-none font-bold font-mono tabular-nums flex items-center justify-center ring-2 ring-[#10060e] shadow-md"
+                >
+                  {openAlertCount > 99 ? '99+' : openAlertCount}
                 </span>
               )}
             </button>
@@ -910,7 +913,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: Default Image, Universal Search, Share, Palette, Sound, Save, Export, Guide & Profile */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 z-20">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0 z-20">
           {onOpenDefaultImage && (
             <button
               onClick={() => {
@@ -932,7 +935,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               soundEngine.playLockClick();
               setIsFinderOpen(true);
             }}
-            className="flex items-center justify-between gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/15 hover:border-amber-400/45 transition-all cursor-pointer shadow-sm shrink-0 md:w-32 xl:w-40 2xl:w-48 whitespace-nowrap"
+            className="flex items-center justify-between gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl border border-white/15 hover:border-amber-400/45 transition-all cursor-pointer shadow-sm shrink-0 md:w-28 xl:w-32 2xl:w-36 whitespace-nowrap"
             title="Universal Search across all tabs, presets, tools & 300 samples (Ctrl+K)"
             aria-label="Open Universal Search"
           >
@@ -1170,6 +1173,54 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Download IEEE Research Paper (PDF)</span>
+                </a>
+                <a
+                  href="/research/MarkSecure_Studio_ICCT2026_Presentation.pptx"
+                  download="MarkSecure_Studio_ICCT2026_Presentation.pptx"
+                  onClick={() => {
+                    soundEngine.playPassSound();
+                    setIsAccountOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3 h-3 text-amber-300" />
+                  <span>ICCT-2026 Presentation (.pptx)</span>
+                </a>
+                <a
+                  href="/research/MarkSecure_Studio_Workflow_and_Issuer_Guide.pdf"
+                  download="MarkSecure_Studio_Workflow_and_Issuer_Guide.pdf"
+                  onClick={() => {
+                    soundEngine.playPassSound();
+                    setIsAccountOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3 h-3 text-indigo-300" />
+                  <span>Issuer Workflow Guide (PDF)</span>
+                </a>
+                <a
+                  href="/research/MarkSecure_Studio_Conference_Abstract.pdf"
+                  download="MarkSecure_Studio_Conference_Abstract.pdf"
+                  onClick={() => {
+                    soundEngine.playPassSound();
+                    setIsAccountOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3 h-3 text-emerald-300" />
+                  <span>Conference Abstract (PDF)</span>
+                </a>
+                <a
+                  href="/research/MarkSecure_Studio_Abstract.docx"
+                  download="MarkSecure_Studio_Abstract.docx"
+                  onClick={() => {
+                    soundEngine.playPassSound();
+                    setIsAccountOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3 h-3 text-cyan-300" />
+                  <span>Conference Abstract (.docx)</span>
                 </a>
                 <a
                   href="/research/MarkSecure_Studio_IEEE_Research_Paper.tex"

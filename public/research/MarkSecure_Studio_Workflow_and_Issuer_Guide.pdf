@@ -1,0 +1,244 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 8 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Length 10204 >>
+stream
+q 0.059 0.090 0.165 rg 0.00 746.00 595.00 96.00 re f Q
+q 0.694 0.165 0.357 rg 0.00 742.00 595.00 4.00 re f Q
+q 0.957 0.447 0.714 rg BT /F2 9.00 Tf 44.00 816.62 Td (MARKSECURE STUDIO  -  SIMPLE OVERVIEW & ISSUER WORKFLOW GUIDE) Tj ET Q
+q 1.000 1.000 1.000 rg BT /F2 17.00 Tf 44.00 794.06 Td (How MarkSecure Studio Works & Protects Your Certificates) Tj ET Q
+q 0.796 0.835 0.882 rg BT /F1 9.50 Tf 44.00 774.21 Td (Plain-English Architecture, Step-by-Step Certificate Issuance Workflow & Organization Security Guarantee) Tj ET Q
+q 0.580 0.639 0.722 rg BT /F1 8.20 Tf 44.00 759.28 Td (Team: Vikram Kasu, Abhay Talawar, Delisha Sinha, Bhramarambhika  |  BIT Bengaluru  |  nsmxa45vikram@gmail.com) Tj ET Q
+q 0.694 0.165 0.357 rg 44.00 708.00 22.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 10.00 Tf 52.22 714.30 Td (1) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 12.50 Tf 74.00 713.25 Td (How MarkSecure Studio Works \(In Simple Terms\)) Tj ET Q
+q 0.886 0.910 0.941 RG 1.00 w 44.00 703.00 m 551.00 703.00 l S Q
+q 0.118 0.161 0.231 rg BT /F1 9.50 Tf 44.00 686.21 Td (MarkSecure Studio is a web-based digital certificate protection and verification platform. Instead of placing just a basic) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 9.50 Tf 44.00 672.41 Td (visible text stamp that anyone can erase using Photoshop or AI watermark removers, MarkSecure Studio locks six) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 9.50 Tf 44.00 658.61 Td (independent security layers into every certificate right inside the issuer's web browser. If anyone later edits a name,) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 9.50 Tf 44.00 644.81 Td (grade, date, or tries to remove the watermark, the built-in Verifier detects the exact tampered pixels and alerts the) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 9.50 Tf 44.00 631.01 Td (administrator in real time.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 44.00 525.00 162.33 92.00 re B Q
+q 0.263 0.220 0.792 rg 44.00 597.00 162.33 20.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 9.20 Tf 52.00 604.46 Td (1. Image Studio) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 52.00 584.28 Td (Upload any certificate or photo. Add) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 52.00 572.78 Td (visible seals/text, foil shine, invisible) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 52.00 561.28 Td (5-sector steganography, Anti-AI shield,) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 52.00 549.78 Td (QR code & C2PA metadata.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 216.33 525.00 162.33 92.00 re B Q
+q 0.020 0.588 0.412 rg 216.33 597.00 162.33 20.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 9.20 Tf 224.33 604.46 Td (2. Batch & CSV Engine) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 224.33 584.28 Td (Upload a spreadsheet \(CSV\) of) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 224.33 572.78 Td (students or employees. Auto-generates) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 224.33 561.28 Td (hundreds of uniquely watermarked &) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 224.33 549.78 Td (ID-stamped certificates as a ZIP.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 388.67 525.00 162.33 92.00 re B Q
+q 0.694 0.165 0.357 rg 388.67 597.00 162.33 20.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 9.20 Tf 396.67 604.46 Td (3. Verify & Admin Monitor) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 396.67 584.28 Td (Drop any received certificate to check) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 396.67 572.78 Td (authenticity, view red/orange ELA) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 396.67 561.28 Td (tamper heatmaps, and trigger live) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.20 Tf 396.67 549.78 Td (Admin forgery alerts.) Tj ET Q
+q 0.263 0.220 0.792 rg 44.00 491.00 22.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 10.00 Tf 52.22 497.30 Td (2) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 12.50 Tf 74.00 496.25 Td (End-to-End Certificate Protection & Verification Workflow) Tj ET Q
+q 0.886 0.910 0.941 RG 1.00 w 44.00 486.00 m 551.00 486.00 l S Q
+q 1.000 1.000 1.000 rg 0.059 0.090 0.165 RG 1.20 w 44.00 389.00 88.00 88.00 re B Q
+q 0.059 0.090 0.165 rg 44.00 459.00 88.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 8.00 Tf 70.88 465.94 Td (STAGE 1) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 68.50 445.62 Td (Sign In &) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 71.75 433.62 Td (Set Org) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 61.11 416.85 Td (Google / GitHub) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 55.80 405.85 Td (OAuth + Org Name) Tj ET Q
+q 0.392 0.455 0.545 RG 1.40 w 134.00 433.00 m 146.75 433.00 l S Q
+q 0.392 0.455 0.545 rg BT /F2 9.50 Tf 142.75 430.71 Td (>) Tj ET Q
+q 1.000 1.000 1.000 rg 0.263 0.220 0.792 RG 1.20 w 148.75 389.00 88.00 88.00 re B Q
+q 0.263 0.220 0.792 rg 148.75 459.00 88.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 8.00 Tf 175.63 465.94 Td (STAGE 2) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 171.75 445.62 Td (Load Cert) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 177.75 433.62 Td (or CSV) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 172.12 416.85 Td (Single file or) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 164.62 405.85 Td (Bulk CSV Roster) Tj ET Q
+q 0.392 0.455 0.545 RG 1.40 w 238.75 433.00 m 251.50 433.00 l S Q
+q 0.392 0.455 0.545 rg BT /F2 9.50 Tf 247.50 430.71 Td (>) Tj ET Q
+q 1.000 1.000 1.000 rg 0.694 0.165 0.357 RG 1.20 w 253.50 389.00 88.00 88.00 re B Q
+q 0.694 0.165 0.357 rg 253.50 459.00 88.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 8.00 Tf 280.38 465.94 Td (STAGE 3) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 283.24 445.62 Td (Lock 6) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 282.99 433.62 Td (Layers) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 271.86 416.85 Td (Visible + LSB +) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 272.59 405.85 Td (AI Shield + QR) Tj ET Q
+q 0.392 0.455 0.545 RG 1.40 w 343.50 433.00 m 356.25 433.00 l S Q
+q 0.392 0.455 0.545 rg BT /F2 9.50 Tf 352.25 430.71 Td (>) Tj ET Q
+q 1.000 1.000 1.000 rg 0.051 0.580 0.533 RG 1.20 w 358.25 389.00 88.00 88.00 re B Q
+q 0.051 0.580 0.533 rg 358.25 459.00 88.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 8.00 Tf 385.13 465.94 Td (STAGE 4) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 383.50 445.62 Td (Export &) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 384.25 433.62 Td (Register) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 374.01 416.85 Td (Local PNG/ZIP +) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 379.54 405.85 Td (Cloud Cert ID) Tj ET Q
+q 0.392 0.455 0.545 RG 1.40 w 448.25 433.00 m 461.00 433.00 l S Q
+q 0.392 0.455 0.545 rg BT /F2 9.50 Tf 457.00 430.71 Td (>) Tj ET Q
+q 1.000 1.000 1.000 rg 0.020 0.588 0.412 RG 1.20 w 463.00 389.00 88.00 88.00 re B Q
+q 0.020 0.588 0.412 rg 463.00 459.00 88.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 8.00 Tf 489.88 465.94 Td (STAGE 5) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 489.99 445.62 Td (Verify &) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 9.00 Tf 496.75 433.62 Td (Alert) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 477.62 416.85 Td (ELA Tamper Map) Tj ET Q
+q 0.278 0.333 0.412 rg BT /F1 7.50 Tf 488.14 405.85 Td (+ Live Alert) Tj ET Q
+q 0.020 0.588 0.412 rg 44.00 355.00 22.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 10.00 Tf 52.22 361.30 Td (3) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 12.50 Tf 74.00 360.25 Td (Privacy-First Architecture: Local Browser vs. Cloud Registry) Tj ET Q
+q 0.886 0.910 0.941 RG 1.00 w 44.00 350.00 m 551.00 350.00 l S Q
+q 0.925 0.992 0.961 rg 0.063 0.725 0.506 RG 1.00 w 44.00 173.00 246.50 168.00 re B Q
+q 0.020 0.588 0.412 rg 44.00 319.00 246.50 22.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 9.20 Tf 54.00 327.46 Td (STAYS 100% LOCAL \(Issuer's Browser Only\)) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 304.03 Td (- Original unwatermarked certificates & raw photos NEVER) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 292.53 Td (leave the issuer's device.) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 277.03 Td (- All visible watermarking, 5-sector LSB steganography &) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 265.53 Td (Anti-AI noise run locally via HTML5 Canvas & Web) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 254.03 Td (Workers.) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 238.53 Td (- Exported PNG, JPEG, PDF & ZIP files download directly) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 227.03 Td (to the issuer's local computer.) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 211.53 Td (- Zero third-party image storage, zero cloud bucket) Tj ET Q
+q 0.024 0.306 0.231 rg BT /F1 8.50 Tf 54.00 200.03 Td (exposure, zero risk of raw file leaks.) Tj ET Q
+q 0.933 0.949 1.000 rg 0.388 0.400 0.945 RG 1.00 w 304.50 173.00 246.50 168.00 re B Q
+q 0.263 0.220 0.792 rg 304.50 319.00 246.50 22.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 9.20 Tf 314.50 327.46 Td (SYNCED TO CLOUD \(Firebase Metadata Only\)) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 304.03 Td (- Verified issuer account identity \(Google / GitHub OAuth) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 292.53 Td (UID, name & organization\).) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 277.03 Td (- Lightweight Issued Certificate Registry: Cert ID, Issuer) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 265.53 Td (Org, Security Level & Timestamp \(no image pixels\).) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 250.03 Td (- Real-Time Forgery Alerts: triggered ONLY when a) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 238.53 Td (certificate fails forensic verification \(TAMPERED /) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 227.03 Td (FORGED\).) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 211.53 Td (- Admin Account Controls: instant suspension lock if a) Tj ET Q
+q 0.118 0.106 0.294 rg BT /F1 8.50 Tf 314.50 200.03 Td (compromised or malicious user attempts forgery.) Tj ET Q
+q 0.886 0.910 0.941 RG 0.80 w 44.00 38.00 m 551.00 38.00 l S Q
+q 0.392 0.455 0.545 rg BT /F1 8.00 Tf 44.00 23.44 Td (MarkSecure Studio  |  Simple System Overview & Digital Certificate Issuer Guide  |  marksecurestudio.ai.studio) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 8.00 Tf 508.76 23.44 Td (Page 1 of 2) Tj ET Q
+endstream
+endobj
+8 0 obj
+<< /Length 9425 >>
+stream
+q 0.059 0.090 0.165 rg 0.00 788.00 595.00 54.00 re f Q
+q 0.020 0.588 0.412 rg 0.00 785.00 595.00 3.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 13.00 Tf 44.00 817.34 Td (DIGITAL CERTIFICATE ISSUER PLAYBOOK & SECURITY ASSURANCE) Tj ET Q
+q 0.796 0.835 0.882 rg BT /F1 8.80 Tf 44.00 801.78 Td (Actionable onboarding steps for universities, training institutes, and corporate credential issuers) Tj ET Q
+q 0.694 0.165 0.357 rg 44.00 750.00 22.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 10.00 Tf 52.22 756.30 Td (4) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 12.50 Tf 74.00 755.25 Td (Step-by-Step Workflow for a Digital Certificate Issuer) Tj ET Q
+q 0.886 0.910 0.941 RG 1.00 w 44.00 745.00 m 551.00 745.00 l S Q
+q 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 0.80 w 44.00 680.00 507.00 56.00 re B Q
+q 0.694 0.165 0.357 rg 44.00 680.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 722.21 Td (Step 1: Sign In & Set Organization Profile) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 709.19 Td (Open MarkSecure Studio and sign in with your official Google or GitHub account. Click your Profile Avatar \(top-right\) and save your) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 698.19 Td (official Issuing Organization name \(e.g., 'Bangalore Institute of Technology'\). This automatically stamps your authority across all) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 687.19 Td (certificates, C2PA manifests, and cloud registry records.) Tj ET Q
+q 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.80 w 44.00 619.00 507.00 56.00 re B Q
+q 0.263 0.220 0.792 rg 44.00 619.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 661.21 Td (Step 2: Load Certificate Design or Student CSV Roster) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 648.19 Td (For a single certificate, drop your PNG/JPG diploma into the Image Studio dropzone. For graduating batches \(10 to 500+ students\),) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 637.19 Td (switch to the 'Batch & CSV' tab, pick an official template or custom background, and upload your CSV file containing Student Name,) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 626.19 Td (Certificate ID, Course, and Date.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 0.80 w 44.00 558.00 507.00 56.00 re B Q
+q 0.694 0.165 0.357 rg 44.00 558.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 600.21 Td (Step 3: Configure Visible Branding & Anti-Inpainting Placement) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 587.19 Td (Upload your institution's transparent PNG/SVG logo seal in the left panel. Add dynamic text tags \({name}, {cert_id}, {date}, {issuer}\)) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 576.19 Td (and click 'Auto-Snap Optimal Zone' in the right panel so the watermark locks onto a high-detail area that AI erasers cannot cleanly) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 565.19 Td (reconstruct.) Tj ET Q
+q 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.80 w 44.00 497.00 507.00 56.00 re B Q
+q 0.263 0.220 0.792 rg 44.00 497.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 539.21 Td (Step 4: Enable Hidden Forensic & Anti-AI Security Layers) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 526.19 Td (In the right 'Forensics & Foil' panel, ensure these four protections are toggled ON: \(a\) Invisible 5-Sector LSB Steganography +) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 515.19 Td (Anti-Remover Armor, \(b\) Anti-AI Erasure Poisoning \(Balanced e=4\), \(c\) Honeytokens & Canaries, and \(d\) Verification QR Code +) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 504.19 Td (C2PA Provenance.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 0.80 w 44.00 436.00 507.00 56.00 re B Q
+q 0.694 0.165 0.357 rg 44.00 436.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 478.21 Td (Step 5: Inspect & Export Protected Certificates) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 465.19 Td (Use the 'Before/After Split' slider or '400% Loupe' to confirm crisp visual quality. Click 'Export' \(or 'Batch ZIP Export'\) to download) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 454.19 Td (lossless PNG/PDF files directly to your computer. Upon export, each Certificate ID is automatically registered in the organization's) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 443.19 Td (cloud audit ledger.) Tj ET Q
+q 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.80 w 44.00 375.00 507.00 56.00 re B Q
+q 0.263 0.220 0.792 rg 44.00 375.00 4.00 56.00 re f Q
+q 0.059 0.090 0.165 rg BT /F2 9.50 Tf 56.00 417.21 Td (Step 6: Verify Submissions & Monitor Forgeries in Real Time) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 404.19 Td (Whenever an employer, university, or auditor checks a candidate's certificate in 'Verify Forensics', the app extracts the 5-sector) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 393.19 Td (hidden payload, runs Error Level Analysis \(ELA\), and returns AUTHENTIC, TAMPERED, or FORGED. Any tampered submission) Tj ET Q
+q 0.200 0.255 0.333 rg BT /F1 8.30 Tf 56.00 382.19 Td (immediately notifies the Admin in the Security Monitor with the suspect's identity and 1-click account suspension.) Tj ET Q
+q 0.020 0.588 0.412 rg 44.00 346.00 22.00 18.00 re f Q
+q 1.000 1.000 1.000 rg BT /F2 10.00 Tf 52.22 352.30 Td (5) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 12.50 Tf 74.00 351.25 Td (How to Assure Organizations Their Certificates Stay Secure) Tj ET Q
+q 0.886 0.910 0.941 RG 1.00 w 44.00 341.00 m 551.00 341.00 l S Q
+q 0.925 0.992 0.961 rg 0.655 0.953 0.816 RG 0.80 w 44.00 270.00 247.50 62.00 re B Q
+q 0.024 0.373 0.275 rg BT /F2 9.00 Tf 54.00 317.62 Td (1. Zero-Upload Privacy Guarantee) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 304.36 Td (Demonstrate live in DevTools Network Tab: when) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 293.56 Td (watermarking or exporting, zero certificate images are) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 282.76 Td (uploaded to any server. Sensitive student PII stays strictly on) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 271.96 Td (the issuer's machine.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 303.50 270.00 247.50 62.00 re B Q
+q 0.118 0.227 0.541 rg BT /F2 9.00 Tf 313.50 317.62 Td (2. Crop & AI-Removal Resilience) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 304.36 Td (Even if an attacker crops borders or runs AI watermark) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 293.56 Td (removers, 5-sector redundant LSB steganography survives in) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 282.76 Td (remaining zones and L-infinity noise disrupts AI reconstruction.) Tj ET Q
+q 0.925 0.992 0.961 rg 0.655 0.953 0.816 RG 0.80 w 44.00 202.00 247.50 62.00 re B Q
+q 0.024 0.373 0.275 rg BT /F2 9.00 Tf 54.00 249.62 Td (3. Tamper-Pinpointing Proof \(ELA\)) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 236.36 Td (Show a live test: edit one letter of a student name in) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 225.56 Td (Paint/Photoshop and drop it into Verify Forensics. The ELA) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 214.76 Td (heatmap immediately lights up the altered text and flags) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 203.96 Td (FORGED.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 303.50 202.00 247.50 62.00 re B Q
+q 0.118 0.227 0.541 rg BT /F2 9.00 Tf 313.50 249.62 Td (4. Cryptographic Identity & Leak Tracing) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 236.36 Td (Every certificate carries a deterministic SHA-256 signature,) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 225.56 Td (C2PA provenance manifest, QR verification tag, and invisible) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 214.76 Td (Honeytoken Canary to trace unauthorized redistribution.) Tj ET Q
+q 0.925 0.992 0.961 rg 0.655 0.953 0.816 RG 0.80 w 44.00 134.00 247.50 62.00 re B Q
+q 0.024 0.373 0.275 rg BT /F2 9.00 Tf 54.00 181.62 Td (5. Real-Time Forgery Accountability) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 168.36 Td (Every user is OAuth-authenticated. If an insider or applicant) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 157.56 Td (submits a forged credential, the Admin Security Monitor alerts) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 54.00 146.76 Td (immediately with actor email, Cert ID, and 1-click suspension.) Tj ET Q
+q 0.973 0.980 0.988 rg 0.796 0.835 0.882 RG 0.80 w 303.50 134.00 247.50 62.00 re B Q
+q 0.118 0.227 0.541 rg BT /F2 9.00 Tf 313.50 181.62 Td (6. Role-Based Access & Export Control) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 168.36 Td (Firestore Security Rules strictly isolate regular users from) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 157.56 Td (Admin governance logs. Only verified institutional) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 146.76 Td (administrators can inspect global alerts, audit registries, or) Tj ET Q
+q 0.118 0.161 0.231 rg BT /F1 8.10 Tf 313.50 135.96 Td (suspend accounts.) Tj ET Q
+q 0.886 0.910 0.941 RG 0.80 w 44.00 38.00 m 551.00 38.00 l S Q
+q 0.392 0.455 0.545 rg BT /F1 8.00 Tf 44.00 23.44 Td (MarkSecure Studio  |  Simple System Overview & Digital Certificate Issuer Guide  |  marksecurestudio.ai.studio) Tj ET Q
+q 0.059 0.090 0.165 rg BT /F2 8.00 Tf 508.76 23.44 Td (Page 2 of 2) Tj ET Q
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000263 00000 n 
+0000000399 00000 n 
+0000000496 00000 n 
+0000000598 00000 n 
+0000010854 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+20330
+%%EOF
