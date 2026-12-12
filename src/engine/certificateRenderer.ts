@@ -955,7 +955,7 @@ export async function embedForensicWatermarkOnCertificate(
   canvas: HTMLCanvasElement,
   content: CertificateContent,
   forensics?: Partial<ForensicSecurityConfig>
-): Promise<{ success: boolean; dataUrl: string; sectors: number }> {
+): Promise<{ success: boolean; dataUrl: string; sectors: number; imageData?: ImageData }> {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return { success: false, dataUrl: '', sectors: 0 };
 
@@ -993,9 +993,13 @@ export async function embedForensicWatermarkOnCertificate(
     });
     ctx.putImageData(workerOut.imageData, 0, 0);
     const dataUrl = canvas.toDataURL('image/png');
-    return { success: true, dataUrl, sectors: workerOut.sectorsEmbedded };
+    return {
+      success: workerOut.sectorsEmbedded > 0,
+      dataUrl,
+      sectors: workerOut.sectorsEmbedded,
+      imageData: workerOut.imageData,
+    };
   } catch {
-    // Fallback if worker fails
     if (forensics?.enableAntiAiPoisoning) {
       applyAntiAiPoisonPerturbation(
         imgData,
@@ -1006,6 +1010,11 @@ export async function embedForensicWatermarkOnCertificate(
     const result = embedSteganography(imgData, payload, forensics?.antiRemoverArmor !== false);
     ctx.putImageData(imgData, 0, 0);
     const dataUrl = canvas.toDataURL('image/png');
-    return { success: result.success, dataUrl, sectors: result.sectorsEmbedded };
+    return {
+      success: result.success,
+      dataUrl,
+      sectors: result.sectorsEmbedded,
+      imageData: imgData,
+    };
   }
 }

@@ -10,7 +10,7 @@ import {
   BatchEngineTab,
 } from '../types';
 import { renderWatermarkOnCanvas } from '../engine/watermarkEngine';
-import { decodeSteganography } from '../engine/stegoEngine';
+import { decodeSteganography, decodeImageSourceLossless } from '../engine/stegoEngine';
 import { WebGradient, WEB_GRADIENTS } from '../engine/webGradients';
 import {
   SCHOLARSHIP_DEMO_APPLICANTS,
@@ -350,47 +350,20 @@ export const BatchProcessor: React.FC<BatchProcessorProps> = ({
     setCurrentScanningIndex(-1);
   };
 
-  // Helper: Decode a single certificate dataUrl via offscreen canvas
+  // Helper: Decode a single certificate dataUrl bit-exactly via createImageBitmap
   const scanSingleCertificate = async (dataUrl: string): Promise<VerificationResult> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = async () => {
-        try {
-          const offCanvas = document.createElement('canvas');
-          offCanvas.width = img.naturalWidth || 1200;
-          offCanvas.height = img.naturalHeight || 850;
-          const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
-          if (!ctx) {
-            resolve({
-              status: 'not_found',
-              matchScore: 0,
-              attackResistanceLog: [],
-            });
-            return;
-          }
-
-          ctx.drawImage(img, 0, 0);
-          const imgData = ctx.getImageData(0, 0, offCanvas.width, offCanvas.height);
-          const verification = await decodeSteganography(imgData);
-          resolve(verification);
-        } catch {
-          resolve({
-            status: 'not_found',
-            matchScore: 0,
-            attackResistanceLog: [],
-          });
-        }
+    try {
+      const { imageData } = await decodeImageSourceLossless(dataUrl);
+      return await decodeSteganography(imageData);
+    } catch {
+      return {
+        status: 'not_found',
+        matchScore: 0,
+        survivingQuadrants: [],
+        tamperedSectors: [0, 1, 2, 3, 4],
+        attackResistanceLog: [],
       };
-      img.onerror = () => {
-        resolve({
-          status: 'not_found',
-          matchScore: 0,
-          attackResistanceLog: [],
-        });
-      };
-      img.src = dataUrl;
-    });
+    }
   };
 
   // 4. Export Scholarship Audit Report as CSV

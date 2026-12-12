@@ -1,109 +1,17 @@
 /**
- * Dedicated Background Web Worker for Pixel-Level Steganography,
- * Perceptual Hashing, and Dual-Layer Anti-AI Poisoning Perturbations.
+ * Dedicated Background Web Worker for Pixel-Level Anti-AI Poisoning
+ * and 5-Sector LSB Steganography.
  *
- * Offloads heavy O(W * H) matrix operations from the main React UI thread
- * using zero-copy Transferable ArrayBuffers to maintain 60 FPS canvas interaction.
+ * Strictly shares sector math, alpha flattening, CRC-32 checksum, and
+ * immediate in-memory round-trip verification via stegoCodec.ts so worker
+ * encoding has 100% bit-level parity with stegoEngine.ts decoding.
  */
 
-interface SectorConfig {
-  name: string;
-  id: number;
-  startX: (w: number) => number;
-  startY: (h: number) => number;
-  width: (w: number) => number;
-  height: (h: number) => number;
-}
-
-const MAGIC_HEADER_V2 = 'MKSEC2::';
-const TERMINATOR = '::<END_MKSEC>';
-
-const SECTORS: SectorConfig[] = [
-  {
-    name: 'Top-Left Quadrant',
-    id: 0,
-    startX: () => 0,
-    startY: () => 0,
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Top-Right Quadrant',
-    id: 1,
-    startX: (w) => Math.floor(w / 2),
-    startY: () => 0,
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Bottom-Left Quadrant',
-    id: 2,
-    startX: () => 0,
-    startY: (h) => Math.floor(h / 2),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Bottom-Right Quadrant',
-    id: 3,
-    startX: (w) => Math.floor(w / 2),
-    startY: (h) => Math.floor(h / 2),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Center Core Zone',
-    id: 4,
-    startX: (w) => Math.floor(w / 4),
-    startY: (h) => Math.floor(h / 4),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-];
-
-function computePerceptualFingerprintBuffer(
-  data: Uint8ClampedArray,
-  width: number,
-  height: number
-): string {
-  const blocksX = 8;
-  const blocksY = 8;
-  const blockW = Math.max(1, Math.floor(width / blocksX));
-  const blockH = Math.max(1, Math.floor(height / blocksY));
-  const averages: number[] = [];
-
-  for (let by = 0; by < blocksY; by++) {
-    for (let bx = 0; bx < blocksX; bx++) {
-      let sum = 0;
-      let count = 0;
-      for (let y = by * blockH; y < (by + 1) * blockH; y += 2) {
-        for (let x = bx * blockW; x < (bx + 1) * blockW; x += 2) {
-          const idx = (y * width + x) * 4;
-          if (idx + 2 < data.length) {
-            const blueVal = data[idx + 2] & 0xfe;
-            sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * blueVal;
-            count++;
-          }
-        }
-      }
-      averages.push(count > 0 ? Math.round(sum / count) : 0);
-    }
-  }
-
-  const sorted = [...averages].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)] || 128;
-  let hex = '';
-  for (let i = 0; i < averages.length; i += 4) {
-    let nibble = 0;
-    for (let b = 0; b < 4; b++) {
-      if ((averages[i + b] || 0) >= median) {
-        nibble |= 1 << (3 - b);
-      }
-    }
-    hex += nibble.toString(16);
-  }
-  return hex;
-}
+import {
+  embedSteganographyBuffer,
+  flattenAlphaOpaque,
+  runInMemoryRoundTripAudit,
+} from './stegoCodec';
 
 function applyPoisonBuffer(
   data: Uint8ClampedArray,
@@ -142,45 +50,9 @@ function applyPoisonBuffer(
       const currentBlueLsb = data[idx + 2] & 1;
       const perturbedBlue = Math.max(0, Math.min(255, data[idx + 2] + deltaB));
       data[idx + 2] = (perturbedBlue & 0xfe) | currentBlueLsb;
+      data[idx + 3] = 255;
     }
   }
-}
-
-function embedInRegionBuffer(
-  data: Uint8ClampedArray,
-  totalWidth: number,
-  startX: number,
-  startY: number,
-  w: number,
-  h: number,
-  bytes: Uint8Array
-): boolean {
-  const bitsNeeded = bytes.length * 8;
-  const availablePixels = w * h;
-  if (bitsNeeded > availablePixels) return false;
-
-  let bitIdx = 0;
-  for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    for (let b = 7; b >= 0; b--) {
-      const bitVal = (byte >> b) & 1;
-      const relPixel = bitIdx;
-      const relY = Math.floor(relPixel / w);
-      const relX = relPixel % w;
-      if (relY >= h) break;
-
-      const px = startX + relX;
-      const py = startY + relY;
-      const pixelOffset = (py * totalWidth + px) * 4;
-      const blueIdx = pixelOffset + 2;
-
-      if (blueIdx < data.length) {
-        data[blueIdx] = (data[blueIdx] & 0xfe) | bitVal;
-      }
-      bitIdx++;
-    }
-  }
-  return true;
 }
 
 self.onmessage = (e: MessageEvent) => {
@@ -200,6 +72,8 @@ self.onmessage = (e: MessageEvent) => {
   const startTime = performance.now();
   const data = new Uint8ClampedArray(buffer);
 
+  // Strict render order:
+  // 1. Anti-AI Erasure Poisoning (epsilon = 4 balanced) runs BEFORE LSB steganography
   if (enableAntiAiPoisoning) {
     applyPoisonBuffer(
       data,
@@ -210,40 +84,20 @@ self.onmessage = (e: MessageEvent) => {
     );
   }
 
-  let sectorsEmbedded = 0;
-  if (embedStego && payload) {
-    const encoder = new TextEncoder();
-    const pFingerprint = computePerceptualFingerprintBuffer(data, width, height);
-    const enrichedPayload = {
-      ...payload,
-      perceptualFingerprint: pFingerprint,
-    };
+  // 2. Force alpha = 255 on ALL pixels before LSB write
+  flattenAlphaOpaque(data);
 
-    if (useArmor && width >= 200 && height >= 200) {
-      for (const sector of SECTORS) {
-        const sectorPayload = {
-          ...enrichedPayload,
-          quadrantId: sector.id,
-          redundancyCount: SECTORS.length,
-        };
-        const rawString = MAGIC_HEADER_V2 + JSON.stringify(sectorPayload) + TERMINATOR;
-        const bytes = encoder.encode(rawString);
-        const ok = embedInRegionBuffer(
-          data,
-          width,
-          sector.startX(width),
-          sector.startY(height),
-          sector.width(width),
-          sector.height(height),
-          bytes
-        );
-        if (ok) sectorsEmbedded++;
-      }
-    } else {
-      const rawString = MAGIC_HEADER_V2 + JSON.stringify(enrichedPayload) + TERMINATOR;
-      const bytes = encoder.encode(rawString);
-      const ok = embedInRegionBuffer(data, width, 0, 0, width, height, bytes);
-      if (ok) sectorsEmbedded = 1;
+  // 3. 5-Sector LSB Steganography is the ABSOLUTE FINAL pixel write
+  let sectorsEmbedded = 0;
+  let roundTrip = null;
+
+  if (embedStego && payload) {
+    const embedRes = embedSteganographyBuffer(data, width, height, payload, useArmor !== false);
+    const expected = useArmor !== false && width >= 200 && height >= 200 ? 5 : 1;
+    roundTrip = runInMemoryRoundTripAudit(data, width, height, expected);
+    sectorsEmbedded = roundTrip.totalDecoded;
+    if (!embedRes.success) {
+      sectorsEmbedded = 0;
     }
   }
 
@@ -256,6 +110,7 @@ self.onmessage = (e: MessageEvent) => {
       width,
       height,
       sectorsEmbedded,
+      roundTrip,
       durationMs,
     },
     [data.buffer]

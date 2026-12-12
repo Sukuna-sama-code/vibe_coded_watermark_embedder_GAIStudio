@@ -1,6 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { VerificationResult, C2paManifestData } from '../types';
-import { decodeSteganography } from '../engine/stegoEngine';
+import {
+  decodeSteganography,
+  decodeImageBlobLossless,
+  decodeImageSourceLossless,
+  type FinalizedStudioAsset,
+} from '../engine/stegoEngine';
 import { simulateNeuripsRegenerationAttack } from '../engine/antiAiPoisonEngine';
 import { createC2paManifest } from '../engine/c2paEngine';
 import { C2paInspectorModal } from './C2paInspectorModal';
@@ -57,6 +62,7 @@ import {
 
 interface ForensicsVerifierProps {
   currentCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
+  onGetFinalizedStudioAsset?: () => Promise<FinalizedStudioAsset | null>;
   activeGradient?: WebGradient;
   initialImageSrc?: string | null;
   onClearInitialImage?: () => void;
@@ -66,6 +72,7 @@ interface ForensicsVerifierProps {
 
 export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   currentCanvasRef,
+  onGetFinalizedStudioAsset,
   activeGradient = WEB_GRADIENTS[0],
   initialImageSrc,
   onClearInitialImage,
@@ -155,7 +162,55 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   };
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pristineBackupRef = useRef<{ dataUrl: string; width: number; height: number } | null>(null);
+  const pristineBackupRef = useRef<{
+    dataUrl: string;
+    imageData?: ImageData;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  // Write exact ImageData directly onto the verifier canvas via putImageData (zero drawImage resampling)
+  // and run the 5-sector forensic decoder on that exact buffer.
+  const verifyExactImageData = async (
+    imgData: ImageData,
+    displayUrl: string,
+    storeAsPristine: boolean = true
+  ) => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      canvas.width = imgData.width;
+      canvas.height = imgData.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
+
+    if (storeAsPristine) {
+      pristineBackupRef.current = {
+        dataUrl: displayUrl,
+        imageData: new ImageData(new Uint8ClampedArray(imgData.data), imgData.width, imgData.height),
+        width: imgData.width,
+        height: imgData.height,
+      };
+    }
+
+    const rawVerification = await decodeSteganography(imgData);
+    const verification = await enrichAndReportVerification(rawVerification, 'verify');
+    setResult(verification);
+    if (verification.revoked) {
+      setIsRevoked(true);
+    }
+    if (verification.status === 'authentic') {
+      soundEngine.playAuthenticTune2s();
+    } else if (
+      verification.status === 'tampered' ||
+      verification.status === 'forged' ||
+      verification.status === 'not_found'
+    ) {
+      soundEngine.playForgeryAlarm5s();
+    }
+  };
 
   // Auto-verify if an image was routed from another tab (e.g. Certificate Templates)
   useEffect(() => {
@@ -163,11 +218,11 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
       setImageSrc(initialImageSrc);
       setTamperApplied(false);
       setAttackType(null);
-      loadAndVerify(initialImageSrc);
+      void loadAndVerify(initialImageSrc);
     }
   }, [initialImageSrc]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const url = URL.createObjectURL(file);
@@ -175,138 +230,150 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
       setResult(null);
       setTamperApplied(false);
       setAttackType(null);
-      loadAndVerify(url);
+      setIsVerifying(true);
+      try {
+        // Bit-exact PNG decode via createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+        const { imageData } = await decodeImageBlobLossless(file);
+        await verifyExactImageData(imageData, url, true);
+      } catch (err) {
+        console.error('[MarkSecure Verifier] Uploaded file decode failed:', err);
+        setResult({
+          status: 'not_found',
+          matchScore: 0,
+          survivingQuadrants: [],
+          tamperedSectors: [0, 1, 2, 3, 4],
+          tamperDetails: 'Failed to decode uploaded image pixels.',
+        });
+      } finally {
+        setIsVerifying(false);
+      }
     }
   };
 
-  const loadAndVerify = (src: string) => {
+  const loadAndVerify = async (src: string) => {
     setIsVerifying(true);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = async () => {
-      const canvas = canvasRef.current;
-      if (!canvas) {
-        setIsVerifying(false);
-        return;
-      }
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) {
-        setIsVerifying(false);
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0);
-      pristineBackupRef.current = { dataUrl: src, width: canvas.width, height: canvas.height };
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const rawVerification = await decodeSteganography(imgData);
-      const verification = await enrichAndReportVerification(rawVerification, 'verify');
-      setResult(verification);
-      if (verification.revoked) {
-        setIsRevoked(true);
-      }
-      if (verification.status === 'authentic') {
-        soundEngine.playAuthenticTune2s();
-      } else if (verification.status === 'tampered' || verification.status === 'forged' || verification.status === 'not_found') {
-        soundEngine.playForgeryAlarm5s();
-      }
+    try {
+      // Lossless fetch -> Blob -> createImageBitmap({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+      const { imageData } = await decodeImageSourceLossless(src);
+      await verifyExactImageData(imageData, src, true);
+    } catch (err) {
+      console.error('[MarkSecure Verifier] Image source decode failed:', err);
+      setResult({
+        status: 'not_found',
+        matchScore: 0,
+        survivingQuadrants: [],
+        tamperedSectors: [0, 1, 2, 3, 4],
+        tamperDetails: 'Unable to read pixel buffer from selected image source.',
+      });
+    } finally {
       setIsVerifying(false);
-    };
-    img.src = src;
+    }
   };
 
   // Instant 1-click test with an authentic, dual-layer protected certificate
   const handleLoadDemoProtectedCertificate = async () => {
     soundEngine.warmUp();
     setIsVerifying(true);
-    const demoCanvas = document.createElement('canvas');
-    demoCanvas.width = 1200;
-    demoCanvas.height = 850;
-    const template = CERTIFICATE_TEMPLATES[0];
-    const content = {
-      ...DEFAULT_CERTIFICATE_CONTENT,
-      certificateId: 'FORTRESS-SEC-2026',
-      recipientName: 'Dr. Jane Vance, Ph.D.',
-      title: 'CERTIFICATE OF CRYPTOGRAPHIC EXCELLENCE',
-      issuerOrganization: 'MarkSecure Forensic Authority',
-    };
-    renderCertificateCanvas(demoCanvas, template, content, 1);
-    const res = await embedForensicWatermarkOnCertificate(demoCanvas, content, {
-      embedSteganography: true,
-      antiRemoverArmor: true,
-      enableHoneytokens: true,
-      honeytokenCanaryId: 'CANARY-TRIP-8F4A2C',
-      enableC2paCredentials: true,
-      enableAntiAiPoisoning: true,
-      securityLevel: 'military-immune',
-    });
-    if (res.success) {
-      setImageSrc(res.dataUrl);
-      setTamperApplied(false);
-      setAttackType(null);
-      loadAndVerify(res.dataUrl);
-    }
-    setIsVerifying(false);
-  };
-
-  // 1-click verify currently rendered canvas from the main studio
-  const handleVerifyCurrentStudioImage = async () => {
-    soundEngine.warmUp();
-    setIsVerifying(true);
-    let sourceCanvas = currentCanvasRef?.current;
-
-    // Check if sourceCanvas is ready; otherwise locate the active studio canvas in DOM
-    if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
-      const domCanvas = (document.querySelector('canvas[data-studio-canvas="true"]') as HTMLCanvasElement) || 
-                        (document.querySelector('canvas') as HTMLCanvasElement);
-      if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
-        sourceCanvas = domCanvas;
-      }
-    }
-
-    if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
-      // If studio is empty, load the 100% protected demo certificate
-      handleLoadDemoProtectedCertificate();
-      return;
-    }
-
     try {
-      const dataUrl = sourceCanvas.toDataURL('image/png');
-      setImageSrc(dataUrl);
+      const demoCanvas = document.createElement('canvas');
+      demoCanvas.width = 1200;
+      demoCanvas.height = 850;
+      const template = CERTIFICATE_TEMPLATES[0];
+      const content = {
+        ...DEFAULT_CERTIFICATE_CONTENT,
+        certificateId: 'FORTRESS-SEC-2026',
+        recipientName: 'Dr. Jane Vance, Ph.D.',
+        title: 'CERTIFICATE OF CRYPTOGRAPHIC EXCELLENCE',
+        issuerOrganization: 'MarkSecure Forensic Authority',
+      };
+      renderCertificateCanvas(demoCanvas, template, content, 1);
+      const res = await embedForensicWatermarkOnCertificate(demoCanvas, content, {
+        embedSteganography: true,
+        antiRemoverArmor: true,
+        enableHoneytokens: true,
+        honeytokenCanaryId: 'CANARY-TRIP-8F4A2C',
+        enableC2paCredentials: true,
+        enableAntiAiPoisoning: true,
+        securityLevel: 'military-immune',
+      });
       setTamperApplied(false);
       setAttackType(null);
-      pristineBackupRef.current = { dataUrl, width: sourceCanvas.width, height: sourceCanvas.height };
-
-      const canvas = canvasRef.current;
-      if (canvas) {
-        canvas.width = sourceCanvas.width;
-        canvas.height = sourceCanvas.height;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(sourceCanvas, 0, 0);
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const rawVerification = await decodeSteganography(imgData);
-          const verification = await enrichAndReportVerification(rawVerification, 'verify');
-          setResult(verification);
-          if (verification.revoked) {
-            setIsRevoked(true);
-          }
-          if (verification.status === 'authentic') {
-            soundEngine.playAuthenticTune2s();
-          } else {
-            soundEngine.playForgeryAlarm5s();
-          }
-        }
+      setImageSrc(res.dataUrl);
+      if (res.imageData) {
+        await verifyExactImageData(res.imageData, res.dataUrl, true);
+      } else {
+        await loadAndVerify(res.dataUrl);
       }
-    } catch (err) {
-      console.error('Error verifying active canvas:', err);
     } finally {
       setIsVerifying(false);
     }
   };
 
-  // Undo Attack and restore clean original image
+  // 1-click verify currently active asset from the main studio using the authoritative post-LSB buffer
+  const handleVerifyCurrentStudioImage = async () => {
+    soundEngine.warmUp();
+    setIsVerifying(true);
+    setTamperApplied(false);
+    setAttackType(null);
+
+    try {
+      // 1. Preferred authoritative path: generate & verify the exact finalized full-resolution post-LSB ImageData
+      if (onGetFinalizedStudioAsset) {
+        const finalized = await onGetFinalizedStudioAsset();
+        if (finalized) {
+          const pngBlob = await new Promise<Blob | null>((resolve) =>
+            finalized.canvas.toBlob((b) => resolve(b), 'image/png')
+          );
+          const displayUrl = pngBlob
+            ? URL.createObjectURL(pngBlob)
+            : finalized.canvas.toDataURL('image/png');
+          setImageSrc(displayUrl);
+          await verifyExactImageData(finalized.imageData, displayUrl, true);
+          return;
+        }
+      }
+
+      // 2. Direct fallback if studio canvas exists in DOM without baseImage callback
+      let sourceCanvas = currentCanvasRef?.current;
+      if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
+        const domCanvas =
+          (document.querySelector('canvas[data-studio-canvas="true"]') as HTMLCanvasElement) ||
+          (document.querySelector('canvas') as HTMLCanvasElement);
+        if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
+          sourceCanvas = domCanvas;
+        }
+      }
+
+      if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
+        // If studio is empty, load the 100% protected demo certificate
+        await handleLoadDemoProtectedCertificate();
+        return;
+      }
+
+      // Read exact pixels directly from sourceCanvas (ZERO ctx.drawImage re-sampling)
+      const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+      if (!sourceCtx) {
+        await handleLoadDemoProtectedCertificate();
+        return;
+      }
+      const exactImgData = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+      const pngBlob = await new Promise<Blob | null>((resolve) =>
+        sourceCanvas!.toBlob((b) => resolve(b), 'image/png')
+      );
+      const displayUrl = pngBlob
+        ? URL.createObjectURL(pngBlob)
+        : sourceCanvas.toDataURL('image/png');
+
+      setImageSrc(displayUrl);
+      await verifyExactImageData(exactImgData, displayUrl, true);
+    } catch (err) {
+      console.error('Error verifying active studio asset:', err);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  // Undo Attack and restore clean original image bit-exactly
   const handleUndoAttack = async () => {
     soundEngine.stopAlarm();
     soundEngine.playLockClick();
@@ -320,22 +387,41 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
     setComparisonMode('current');
     showNotification('🔄 Attack undone: Clean authentic document restored from redundant provenance');
 
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = async () => {
-        canvas.width = backup.width;
-        canvas.height = backup.height;
+    if (backup.imageData) {
+      const cloned = new ImageData(
+        new Uint8ClampedArray(backup.imageData.data),
+        backup.imageData.width,
+        backup.imageData.height
+      );
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = cloned.width;
+        canvas.height = cloned.height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (ctx) {
-          ctx.drawImage(img, 0, 0);
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const verification = await decodeSteganography(imgData);
-          setResult(verification);
+          ctx.putImageData(cloned, 0, 0);
         }
-      };
-      img.src = backup.dataUrl;
+      }
+      const verification = await decodeSteganography(cloned);
+      setResult(verification);
+      return;
+    }
+
+    try {
+      const { imageData } = await decodeImageSourceLossless(backup.dataUrl);
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = imageData.width;
+        canvas.height = imageData.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.putImageData(imageData, 0, 0);
+        }
+      }
+      const verification = await decodeSteganography(imageData);
+      setResult(verification);
+    } catch (err) {
+      console.error('Error restoring backup image:', err);
     }
   };
 

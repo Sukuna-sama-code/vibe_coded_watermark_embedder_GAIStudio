@@ -1,281 +1,178 @@
 import { SteganographicPayload, VerificationResult } from '../types';
-import { sha256Buffer, sha256String } from './cryptoUtils';
+import { sha256Buffer } from './cryptoUtils';
+import {
+  STEGO_SECTORS,
+  computePerceptualFingerprintBuffer,
+  decodeFromRegionWithDiagnostics,
+  embedSteganographyBuffer,
+  runInMemoryRoundTripAudit,
+  type RoundTripAuditResult,
+} from './stegoCodec';
 
-const MAGIC_HEADER_V1 = 'MKSEC1::';
-const MAGIC_HEADER_V2 = 'MKSEC2::';
-const TERMINATOR = '::<END_MKSEC>';
+export type { RoundTripAuditResult };
 
-interface SectorConfig {
-  name: string;
-  id: number;
-  startX: (w: number) => number;
-  startY: (h: number) => number;
-  width: (w: number) => number;
-  height: (h: number) => number;
+export interface FinalizedStudioAsset {
+  canvas: HTMLCanvasElement;
+  imageData: ImageData;
+  width: number;
+  height: number;
+  sectorsEmbedded: number;
 }
 
-// 5 spatial sectors across the media to survive cropping & localized AI eraser inpainting
-const SECTORS: SectorConfig[] = [
-  {
-    name: 'Top-Left Quadrant',
-    id: 0,
-    startX: () => 0,
-    startY: () => 0,
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Top-Right Quadrant',
-    id: 1,
-    startX: (w) => Math.floor(w / 2),
-    startY: () => 0,
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Bottom-Left Quadrant',
-    id: 2,
-    startX: () => 0,
-    startY: (h) => Math.floor(h / 2),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Bottom-Right Quadrant',
-    id: 3,
-    startX: (w) => Math.floor(w / 2),
-    startY: (h) => Math.floor(h / 2),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-  {
-    name: 'Center Core Zone',
-    id: 4,
-    startX: (w) => Math.floor(w / 4),
-    startY: (h) => Math.floor(h / 4),
-    width: (w) => Math.floor(w / 2),
-    height: (h) => Math.floor(h / 2),
-  },
-];
+/**
+ * Decodes a Blob (e.g. uploaded PNG file) into bit-exact RGBA ImageData without
+ * browser color-space conversion or premultiplied-alpha rounding that corrupts LSB bits.
+ */
+export async function decodeImageBlobLossless(
+  blob: Blob
+): Promise<{ imageData: ImageData; width: number; height: number }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(blob, {
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d', {
+          willReadFrequently: true,
+          colorSpace: 'srgb',
+        });
+        if (!ctx) {
+          throw new Error('2D canvas context unavailable');
+        }
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return { imageData, width: canvas.width, height: canvas.height };
+      } finally {
+        bitmap.close();
+      }
+    } catch (err) {
+      console.warn('[MarkSecure Lossless Decode] createImageBitmap fallback:', err);
+    }
+  }
+
+  // Fallback for environments where createImageBitmap options are unsupported
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    return await new Promise<{ imageData: ImageData; width: number; height: number }>(
+      (resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) {
+            reject(new Error('2D canvas context unavailable'));
+            return;
+          }
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0);
+          resolve({
+            imageData: ctx.getImageData(0, 0, canvas.width, canvas.height),
+            width: canvas.width,
+            height: canvas.height,
+          });
+        };
+        img.onerror = () => reject(new Error('Failed to decode image blob'));
+        img.src = objectUrl;
+      }
+    );
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Fetches an image URL (data:, blob:, or http(s):) and decodes it bit-exactly.
+ */
+export async function decodeImageSourceLossless(
+  src: string
+): Promise<{ imageData: ImageData; width: number; height: number }> {
+  const response = await fetch(src);
+  const blob = await response.blob();
+  return decodeImageBlobLossless(blob);
+}
 
 /**
  * Computes an 8x8 perceptual block luminance hash to detect localized AI inpainting / editing
  */
 export function computePerceptualFingerprint(imageData: ImageData): string {
-  const { width, height, data } = imageData;
-  const blocksX = 8;
-  const blocksY = 8;
-  const blockW = Math.max(1, Math.floor(width / blocksX));
-  const blockH = Math.max(1, Math.floor(height / blocksY));
-  const averages: number[] = [];
-
-  for (let by = 0; by < blocksY; by++) {
-    for (let bx = 0; bx < blocksX; bx++) {
-      let sum = 0;
-      let count = 0;
-      for (let y = by * blockH; y < (by + 1) * blockH; y += 2) {
-        for (let x = bx * blockW; x < (bx + 1) * blockW; x += 2) {
-          const idx = (y * width + x) * 4;
-          if (idx + 2 < data.length) {
-            // Perceptual luminance calculation (mask out blue LSB so LSB stego does not alter fingerprint)
-            const blueVal = data[idx + 2] & 0xfe;
-            sum += 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * blueVal;
-            count++;
-          }
-        }
-      }
-      averages.push(count > 0 ? Math.round(sum / count) : 0);
-    }
-  }
-
-  // Median threshold to create 64-bit binary fingerprint
-  const sorted = [...averages].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)] || 128;
-  let hex = '';
-  for (let i = 0; i < averages.length; i += 4) {
-    let nibble = 0;
-    for (let b = 0; b < 4; b++) {
-      if ((averages[i + b] || 0) >= median) {
-        nibble |= 1 << (3 - b);
-      }
-    }
-    hex += nibble.toString(16);
-  }
-  return hex;
+  return computePerceptualFingerprintBuffer(imageData.data, imageData.width, imageData.height);
 }
 
 /**
- * Embeds payload into a single rectangular region using LSB steganography
+ * Logs immediate in-memory round-trip verification diagnostics to browser console
  */
-function embedInRegion(
-  data: Uint8ClampedArray,
-  totalWidth: number,
-  startX: number,
-  startY: number,
-  w: number,
-  h: number,
-  bytes: Uint8Array
-): boolean {
-  const bitsNeeded = bytes.length * 8;
-  const availablePixels = w * h;
-  if (bitsNeeded > availablePixels) return false;
+export function logRoundTripAudit(
+  audit: RoundTripAuditResult,
+  width: number,
+  height: number,
+  source: string
+): void {
+  const failures = audit.sectorDiagnostics
+    .filter((d) => !d.ok)
+    .map((d) => `S${d.sectorId}(${d.reason}${d.detail ? `: ${d.detail}` : ''})`);
 
-  let bitIdx = 0;
-  for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    for (let b = 7; b >= 0; b--) {
-      const bitVal = (byte >> b) & 1;
-      const relPixel = bitIdx;
-      const relY = Math.floor(relPixel / w);
-      const relX = relPixel % w;
-      if (relY >= h) break;
-
-      const px = startX + relX;
-      const py = startY + relY;
-      const pixelOffset = (py * totalWidth + px) * 4;
-      const blueIdx = pixelOffset + 2;
-
-      if (blueIdx < data.length) {
-        data[blueIdx] = (data[blueIdx] & 0xfe) | bitVal;
-      }
-      bitIdx++;
-    }
-  }
-  return true;
-}
-
-/**
- * Decodes payload from a single rectangular region using LSB steganography
- */
-function decodeFromRegion(
-  data: Uint8ClampedArray,
-  totalWidth: number,
-  startX: number,
-  startY: number,
-  w: number,
-  h: number
-): SteganographicPayload | null {
-  const maxBytes = Math.min(Math.floor((w * h) / 8), 4096);
-  const extractedBytes: number[] = [];
-  let currentByte = 0;
-  let bitCount = 0;
-
-  for (let i = 0; i < maxBytes * 8; i++) {
-    const relPixel = i;
-    const relY = Math.floor(relPixel / w);
-    const relX = relPixel % w;
-    if (relY >= h) break;
-
-    const px = startX + relX;
-    const py = startY + relY;
-    const pixelOffset = (py * totalWidth + px) * 4;
-    const blueIdx = pixelOffset + 2;
-    if (blueIdx >= data.length) break;
-
-    const bitVal = data[blueIdx] & 1;
-    currentByte = (currentByte << 1) | bitVal;
-    bitCount++;
-
-    if (bitCount === 8) {
-      extractedBytes.push(currentByte);
-      currentByte = 0;
-      bitCount = 0;
-
-      // Quick header check
-      if (extractedBytes.length === MAGIC_HEADER_V2.length) {
-        const prefix = new TextDecoder().decode(new Uint8Array(extractedBytes));
-        if (prefix !== MAGIC_HEADER_V2 && prefix !== MAGIC_HEADER_V1) {
-          return null; // Not present in this region
-        }
-      }
-
-      // Check terminator
-      if (extractedBytes.length > MAGIC_HEADER_V2.length + TERMINATOR.length) {
-        const sliceTail = extractedBytes.slice(-TERMINATOR.length);
-        const tailStr = new TextDecoder().decode(new Uint8Array(sliceTail));
-        if (tailStr === TERMINATOR) {
-          break;
-        }
-      }
-    }
-  }
-
-  const fullStr = new TextDecoder().decode(new Uint8Array(extractedBytes));
-  const isV2 = fullStr.startsWith(MAGIC_HEADER_V2);
-  const isV1 = fullStr.startsWith(MAGIC_HEADER_V1);
-  if (!isV2 && !isV1) return null;
-
-  const header = isV2 ? MAGIC_HEADER_V2 : MAGIC_HEADER_V1;
-  const termPos = fullStr.indexOf(TERMINATOR);
-  if (termPos === -1) return null;
-
-  const jsonStr = fullStr.substring(header.length, termPos);
-  try {
-    return JSON.parse(jsonStr) as SteganographicPayload;
-  } catch {
-    return null;
+  if (audit.allPassed) {
+    console.log(
+      `[MarkSecure LSB Round-Trip][${source}] PASS ${audit.totalDecoded}/${audit.expectedSectors} Sectors verified in memory (${width}x${height}px, certId=${audit.recoveredCertId || 'N/A'})`
+    );
+  } else {
+    console.warn(
+      `[MarkSecure LSB Round-Trip][${source}] PARTIAL/FAIL ${audit.totalDecoded}/${audit.expectedSectors} Sectors (${width}x${height}px) | Failures: ${failures.join(' ; ')}`
+    );
   }
 }
 
 /**
- * Embeds robust, anti-remover steganography across multi-quadrant redundant sectors
+ * Embeds robust, anti-remover steganography across 5 strictly disjoint spatial sectors,
+ * forcing alpha = 255 on every pixel and running an immediate in-memory round-trip test.
  */
 export function embedSteganography(
   imageData: ImageData,
   payload: SteganographicPayload,
   useArmor: boolean = true
-): { success: boolean; sectorsEmbedded: number; error?: string } {
-  try {
-    const { width, height, data } = imageData;
-    const encoder = new TextEncoder();
+): {
+  success: boolean;
+  sectorsEmbedded: number;
+  roundTrip?: RoundTripAuditResult;
+  error?: string;
+} {
+  const res = embedSteganographyBuffer(
+    imageData.data,
+    imageData.width,
+    imageData.height,
+    payload,
+    useArmor
+  );
 
-    // Compute perceptual fingerprint of image before embedding
-    const pFingerprint = computePerceptualFingerprint(imageData);
-    const enrichedPayload: SteganographicPayload = {
-      ...payload,
-      perceptualFingerprint: pFingerprint,
-    };
-
-    let embeddedCount = 0;
-
-    if (useArmor && width >= 200 && height >= 200) {
-      // Multi-Quadrant Spread-Spectrum Embedding across 5 disjoint spatial sectors
-      for (const sector of SECTORS) {
-        const sectorPayload: SteganographicPayload = {
-          ...enrichedPayload,
-          quadrantId: sector.id,
-          redundancyCount: SECTORS.length,
-        };
-        const rawString = MAGIC_HEADER_V2 + JSON.stringify(sectorPayload) + TERMINATOR;
-        const bytes = encoder.encode(rawString);
-
-        const sX = sector.startX(width);
-        const sY = sector.startY(height);
-        const sW = sector.width(width);
-        const sH = sector.height(height);
-
-        const ok = embedInRegion(data, width, sX, sY, sW, sH, bytes);
-        if (ok) embeddedCount++;
-      }
-    } else {
-      // Standard linear stream when armor is off or image is small
-      const linearPayload: SteganographicPayload = {
-        ...enrichedPayload,
-        quadrantId: -1,
-        redundancyCount: 1,
-      };
-      const linearString = MAGIC_HEADER_V2 + JSON.stringify(linearPayload) + TERMINATOR;
-      const linearBytes = encoder.encode(linearString);
-
-      const linearOk = embedInRegion(data, width, 0, 0, width, Math.min(height, 120), linearBytes);
-      if (linearOk) embeddedCount++;
-    }
-
-    return { success: embeddedCount > 0, sectorsEmbedded: embeddedCount };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { success: false, sectorsEmbedded: 0, error: msg };
+  if (!res.success) {
+    console.warn('[MarkSecure LSB Embed] Failed:', res.error || 'Unknown error');
+    return res;
   }
+
+  // Immediate in-memory round-trip decode right after embedLSB(imageData)
+  const expected = useArmor && imageData.width >= 200 && imageData.height >= 200 ? 5 : 1;
+  const roundTrip = runInMemoryRoundTripAudit(
+    imageData.data,
+    imageData.width,
+    imageData.height,
+    expected
+  );
+  logRoundTripAudit(roundTrip, imageData.width, imageData.height, 'main-thread');
+
+  return {
+    success: res.success,
+    sectorsEmbedded: roundTrip.totalDecoded,
+    roundTrip,
+  };
 }
 
 /**
@@ -288,42 +185,72 @@ export async function decodeSteganography(
     const { width, height, data } = imageData;
     const survivingQuadrants: number[] = [];
     const attackResistanceLog: string[] = [];
+    const failureNotes: string[] = [];
     let recoveredPayload: SteganographicPayload | null = null;
 
-    // 1. Scan all 5 spatial sectors to verify multi-quadrant survival
-    for (const sector of SECTORS) {
+    // 1. Scan all 5 spatial sectors using the exact shared codec
+    for (const sector of STEGO_SECTORS) {
       const sX = sector.startX(width);
       const sY = sector.startY(height);
       const sW = sector.width(width);
       const sH = sector.height(height);
 
-      const found = decodeFromRegion(data, width, sX, sY, sW, sH);
-      if (found) {
+      const diag = decodeFromRegionWithDiagnostics(
+        data,
+        width,
+        sX,
+        sY,
+        sW,
+        sH,
+        sector.id,
+        sector.name
+      );
+
+      if (diag.ok && diag.payload) {
         survivingQuadrants.push(sector.id);
         if (!recoveredPayload) {
-          recoveredPayload = found;
+          recoveredPayload = diag.payload;
         }
+      } else {
+        failureNotes.push(`S${sector.id}:${diag.reason}`);
       }
     }
 
     // 2. Also check top linear stream if quadrant didn't yield
     if (!recoveredPayload) {
-      recoveredPayload = decodeFromRegion(data, width, 0, 0, width, Math.min(height, 120));
-      if (recoveredPayload) {
+      const linearDiag = decodeFromRegionWithDiagnostics(
+        data,
+        width,
+        0,
+        0,
+        width,
+        Math.min(height, 120),
+        -1,
+        'Linear Stream'
+      );
+      if (linearDiag.ok && linearDiag.payload) {
+        recoveredPayload = linearDiag.payload;
         survivingQuadrants.push(-1);
       }
     }
 
     if (!recoveredPayload) {
+      console.warn(
+        `[MarkSecure LSB Decoder] 0/5 Sectors decoded (${width}x${height}px) | Reasons: ${failureNotes.join(', ')}`
+      );
       return {
         status: 'not_found',
-        tamperDetails: 'No valid cryptographic steganography detected in pixel bitstreams.',
-        attackResistanceLog: ['Pixel bitstream inspected across all quadrants: Clean/Unwatermarked.'],
+        matchScore: 0,
+        survivingQuadrants: [],
+        tamperedSectors: [0, 1, 2, 3, 4],
+        tamperDetails: `No valid cryptographic steganography detected in pixel bitstreams (${failureNotes.join(', ')}).`,
+        attackResistanceLog: [
+          `Pixel bitstream inspected across all 5 sectors (${width}x${height}px): ${failureNotes.join(' | ')}`,
+        ],
       };
     }
 
     // 3. Attack Detection & Analysis:
-    // Determine expected redundant sectors (1 for single linear stream, 5 for multi-quadrant armor)
     let inpaintDetected = false;
     const totalPossibleQuadrants = 5;
     const expectedQuadrants =
@@ -337,7 +264,7 @@ export async function decodeSteganography(
       inpaintDetected = true;
       const damagedCount = expectedQuadrants - survivingQuadrants.length;
       attackResistanceLog.push(
-        `⚠️ Adversarial Remover Attack Detected: ${damagedCount} sector(s) showed bit corruption or inpainting.`
+        `⚠️ Adversarial Remover Attack Detected: ${damagedCount} sector(s) showed bit corruption or inpainting (${failureNotes.join(', ')}).`
       );
       attackResistanceLog.push(
         `🛡️ Anti-Remover Armor Success: Watermark survived intact and was authenticated via ${survivingQuadrants.length} independent surviving sectors!`
@@ -364,7 +291,7 @@ export async function decodeSteganography(
           x >>= 1;
         }
       }
-      // Natural rendering tolerance: 6 bit variance out of 64 bits (standard perceptual hash threshold)
+      // Natural rendering tolerance: 6 bit variance out of 64 bits
       if (diffBits > 6) {
         inpaintDetected = true;
         attackResistanceLog.push(
@@ -376,7 +303,7 @@ export async function decodeSteganography(
     // 5. Compute cryptographic sample hash
     const sampleBuffer = new Uint8Array(Math.min(data.length, 65536));
     for (let k = 0; k < sampleBuffer.length; k++) {
-      sampleBuffer[k] = data[k] & 0xf8; // filter lower 3 noisy bits
+      sampleBuffer[k] = data[k] & 0xf8;
     }
     const currentHash = await sha256Buffer(sampleBuffer);
 
@@ -413,13 +340,15 @@ export async function decodeSteganography(
     // 8. Final Integrity, Forgery & Attacker Attribution Analysis
     let matchScore = 100.0;
     const allSectorIds = [0, 1, 2, 3, 4];
-    const tamperedSectors = expectedQuadrants > 1 ? allSectorIds.filter(id => !survivingQuadrants.includes(id)) : [];
+    const tamperedSectors =
+      expectedQuadrants > 1 ? allSectorIds.filter((id) => !survivingQuadrants.includes(id)) : [];
 
     let status: 'authentic' | 'tampered' | 'forged' | 'not_found' = 'authentic';
     let tamperDetails: string | undefined = undefined;
     let attackerProfile: import('../types').AttackerProfile | undefined = undefined;
 
-    const isForged = recoveredPayload.magic === 'FORGED' || Boolean(recoveredPayload.signature?.includes('FORGED'));
+    const isForged =
+      recoveredPayload.magic === 'FORGED' || Boolean(recoveredPayload.signature?.includes('FORGED'));
 
     if (isForged) {
       status = 'forged';
@@ -427,7 +356,8 @@ export async function decodeSteganography(
       tamperDetails = 'Cryptographic signature mismatch and forged recipient identity detected.';
       attackerProfile = {
         attackerType: 'Identity Counterfeiter / Unauthorized Forger',
-        attributionDetails: 'Malicious modification of credential recipient name & counterfeit CA stamp replay',
+        attributionDetails:
+          'Malicious modification of credential recipient name & counterfeit CA stamp replay',
         detectedSignature: 'COUNTERFEIT-SIG-FORGERY-REVOKED (Ed25519 root failure)',
         threatLevel: 'CRITICAL',
         incidentTimestamp: new Date().toISOString(),
@@ -441,11 +371,13 @@ export async function decodeSteganography(
     } else if (inpaintDetected && survivingQuadrants.length < expectedQuadrants) {
       status = 'tampered';
       const ratio = survivingQuadrants.length / Math.max(1, expectedQuadrants);
-      matchScore = Math.max(88.0, Math.round((ratio * 97.5) * 10) / 10);
+      matchScore = Math.max(20.0, Math.round(ratio * 1000) / 10);
       tamperDetails = `Adversarial modification detected in ${tamperedSectors.length} sector(s). Redundant armor preserved core provenance across ${survivingQuadrants.length} surviving sectors.`;
       attackerProfile = {
         attackerType: 'Adversarial AI Inpainting Remover Tool',
-        attributionDetails: `Localized pixel manipulation in ${tamperedSectors.length} sector(s): [${tamperedSectors.map(s => SECTORS[s]?.name || `Sector ${s}`).join(', ')}]`,
+        attributionDetails: `Localized pixel manipulation in ${tamperedSectors.length} sector(s): [${tamperedSectors
+          .map((s) => STEGO_SECTORS[s]?.name || `Sector ${s}`)
+          .join(', ')}]`,
         detectedSignature: 'High-frequency LSB corruption & synthesized inpainting mask',
         threatLevel: 'HIGH',
         incidentTimestamp: new Date().toISOString(),
@@ -480,9 +412,14 @@ export async function decodeSteganography(
     if (honeytokenTripped && attackerProfile) {
       attackerProfile.attackerType = 'Malicious Scraper / Exfiltration Bot';
       attackerProfile.sourceCanaryLeaked = recoveredPayload.honeytokenCanary;
-      attackerProfile.compromisedEntity = 'Exfiltrated distribution channel #4092-B (Canary Tripwire Triggered)';
+      attackerProfile.compromisedEntity =
+        'Exfiltrated distribution channel #4092-B (Canary Tripwire Triggered)';
       attackerProfile.threatLevel = 'CRITICAL';
     }
+
+    console.log(
+      `[MarkSecure LSB Decoder] Status=${status.toUpperCase()} | Score=${matchScore.toFixed(1)}% | Sectors=${survivingQuadrants.length}/${expectedQuadrants} (${width}x${height}px)`
+    );
 
     return {
       status,
@@ -503,6 +440,8 @@ export async function decodeSteganography(
     const msg = err instanceof Error ? err.message : String(err);
     return {
       status: 'not_found',
+      matchScore: 0,
+      survivingQuadrants: [],
       tamperDetails: `Forensic audit error: ${msg}`,
     };
   }

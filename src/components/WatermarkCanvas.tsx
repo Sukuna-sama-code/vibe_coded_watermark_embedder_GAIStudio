@@ -117,6 +117,7 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
   const renderVersionRef = useRef<number>(0);
   const visualRafRef = useRef<number | null>(null);
   const forensicTimerRef = useRef<number | null>(null);
+  const finalizedImageDataRef = useRef<ImageData | null>(null);
 
   // Latest loupe sampled pixel data stored in ref for zero-lag instant copying
   const lastLoupeDataRef = useRef<{ x: number; y: number; hex: string; rgb: string }>({
@@ -183,12 +184,28 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
     const canvas = canvasRef.current;
     if (!canvas) return;
     soundEngine.playShutterClick();
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `MarkSecure_${forensics.recipientName?.replace(/\s+/g, '_') || 'Protected'}_${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    // Ensure finalized post-LSB pixels are on canvas before lossless PNG blob export
+    if (
+      finalizedImageDataRef.current &&
+      finalizedImageDataRef.current.width === canvas.width &&
+      finalizedImageDataRef.current.height === canvas.height
+    ) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.putImageData(finalizedImageDataRef.current, 0, 0);
+      }
+    }
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MarkSecure_${forensics.recipientName?.replace(/\s+/g, '_') || 'Protected'}_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }, 'image/png');
   };
 
   // Keyboard Shortcuts Listener
@@ -369,7 +386,49 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
         canvas.height = targetH;
       }
 
-      await renderWatermarkOnCanvas({
+      if (fastPass) {
+        // Phase 1: Immediate 60 FPS GPU preview pass
+        await renderWatermarkOnCanvas({
+          canvas,
+          baseImage,
+          type: watermarkType,
+          textConfig,
+          logoConfig,
+          positionConfig,
+          forensics,
+          customLogoImage,
+          interactiveFastPass: true,
+          activeFoil: 'none',
+          foilIntensity,
+          includePreviewOverlays: true,
+        });
+
+        if (renderVersionRef.current !== version) return;
+
+        // Cache pre-foil bitmap for interactive hover sheen, then draw preview foil
+        if (activeFoil !== 'none') {
+          if (!cachedWatermarkCanvasRef.current) {
+            cachedWatermarkCanvasRef.current = document.createElement('canvas');
+          }
+          const cached = cachedWatermarkCanvasRef.current;
+          if (cached.width !== canvas.width || cached.height !== canvas.height) {
+            cached.width = canvas.width;
+            cached.height = canvas.height;
+          }
+          const cachedCtx = cached.getContext('2d');
+          if (cachedCtx) {
+            cachedCtx.clearRect(0, 0, cached.width, cached.height);
+            cachedCtx.drawImage(canvas, 0, 0);
+          }
+          renderFoilSheenOverlay(canvas, activeFoil, { x: 0.5, y: 0.5 }, foilIntensity);
+        }
+        return;
+      }
+
+      // Phase 2 (Authoritative Final Pass): Strict render order inside renderWatermarkOnCanvas:
+      // Visual Branding -> QR/Badges -> Foil Sheen -> Anti-AI Poison -> Alpha=255 -> 5-Sector LSB -> putImageData
+      // ZERO drawImage or overlay calls may execute after this completes!
+      const renderResult = await renderWatermarkOnCanvas({
         canvas,
         baseImage,
         type: watermarkType,
@@ -378,28 +437,22 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
         positionConfig,
         forensics,
         customLogoImage,
-        interactiveFastPass: fastPass,
+        interactiveFastPass: false,
+        activeFoil,
+        foilIntensity,
+        foilPointerPos: { x: 0.5, y: 0.5 },
+        includePreviewOverlays: true,
       });
 
-      // Discard stale async completion if a newer render superseded this one
       if (renderVersionRef.current !== version) return;
 
-      // Only cache the pristine watermark bitmap when metallic foil shader is active
-      if (activeFoil !== 'none') {
-        if (!cachedWatermarkCanvasRef.current) {
-          cachedWatermarkCanvasRef.current = document.createElement('canvas');
-        }
-        const cached = cachedWatermarkCanvasRef.current;
-        if (cached.width !== canvas.width || cached.height !== canvas.height) {
-          cached.width = canvas.width;
-          cached.height = canvas.height;
-        }
-        const cachedCtx = cached.getContext('2d');
-        if (cachedCtx) {
-          cachedCtx.clearRect(0, 0, cached.width, cached.height);
-          cachedCtx.drawImage(canvas, 0, 0);
-        }
-        renderFoilSheenOverlay(canvas, activeFoil, { x: 0.5, y: 0.5 }, foilIntensity);
+      if (renderResult.imageData) {
+        finalizedImageDataRef.current = renderResult.imageData;
+      } else {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        finalizedImageDataRef.current = ctx
+          ? ctx.getImageData(0, 0, canvas.width, canvas.height)
+          : null;
       }
     },
     [
@@ -629,6 +682,19 @@ export const WatermarkCanvas: React.FC<WatermarkCanvasProps> = React.memo(({
   const handleMouseLeave = () => {
     if (loupeHUDRef.current) {
       loupeHUDRef.current.style.display = 'none';
+    }
+    // Restore exact post-LSB finalized pixels after interactive foil hover ends
+    if (activeFoil !== 'none' && finalizedImageDataRef.current && canvasRef.current) {
+      const canvas = canvasRef.current;
+      if (
+        canvas.width === finalizedImageDataRef.current.width &&
+        canvas.height === finalizedImageDataRef.current.height
+      ) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.putImageData(finalizedImageDataRef.current, 0, 0);
+        }
+      }
     }
   };
 

@@ -6,7 +6,8 @@ import {
   ForensicSecurityConfig,
   WatermarkType,
 } from '../types';
-import { embedSteganography } from './stegoEngine';
+import { embedSteganography, type RoundTripAuditResult } from './stegoEngine';
+import { flattenAlphaOpaque } from './stegoCodec';
 import { generateCryptographicSignature, sha256String } from './cryptoUtils';
 import { encodeZeroWidthCanary } from './honeytokenEngine';
 import { drawC2paBadgePin } from './c2paEngine';
@@ -18,6 +19,7 @@ import {
   analyzeImageSaliency,
   renderSaliencyHeatmapOverlay,
 } from './contentAwarePlacement';
+import { FoilType, renderFoilSheenOverlay } from './foilShaderEngine';
 import { stegoWorkerManager } from './workerClient';
 
 export interface RenderWatermarkOptions {
@@ -31,6 +33,16 @@ export interface RenderWatermarkOptions {
   customLogoImage?: HTMLImageElement | null;
   qrCodeImage?: HTMLImageElement | null;
   interactiveFastPass?: boolean;
+  activeFoil?: FoilType;
+  foilIntensity?: number;
+  foilPointerPos?: { x: number; y: number };
+  includePreviewOverlays?: boolean;
+}
+
+export interface RenderWatermarkResult {
+  imageData: ImageData | null;
+  sectorsEmbedded: number;
+  roundTrip?: RoundTripAuditResult | null;
 }
 
 // In-memory cache for QR codes so we don't regenerate every frame
@@ -143,11 +155,102 @@ export function calculateAnchorCoords(
 }
 
 /**
- * Main render function that composites base image + watermarks + forensics onto canvas
+ * Executes the final pixel-level forensic pipeline on an already-rendered canvas:
+ *   1. Anti-AI Erasure Poisoning (epsilon = 4 balanced)
+ *   2. Force alpha = 255 on ALL pixels
+ *   3. 5-Sector MKSEC2 LSB Steganography (absolute final pixel write)
+ *   4. Immediate in-memory round-trip verification audit
+ *   5. Single ctx.putImageData() with ZERO subsequent drawImage/filter calls
+ */
+export async function applyFinalForensicPixelLayers(
+  canvas: HTMLCanvasElement,
+  forensics: ForensicSecurityConfig
+): Promise<RenderWatermarkResult> {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { imageData: null, sectorsEmbedded: 0 };
+
+  const width = canvas.width;
+  const height = canvas.height;
+  const imgData = ctx.getImageData(0, 0, width, height);
+
+  const signature = generateCryptographicSignature(
+    forensics.certificateId,
+    forensics.recipientName,
+    forensics.issueDate
+  );
+
+  const c2paHashRef = forensics.enableC2paCredentials
+    ? await getCachedHashRef(`C2PA-${forensics.certificateId}`)
+    : undefined;
+  const antiAiHashRef = forensics.enableAntiAiPoisoning
+    ? await getCachedHashRef(`ANTI-AI-L-INF-${forensics.certificateId}`)
+    : undefined;
+
+  const payload = {
+    magic: 'MKSEC2' as const,
+    certId: forensics.certificateId,
+    recipient: forensics.recipientName,
+    issuer: forensics.issuingAuthority,
+    timestamp: Date.now(),
+    hash: forensics.certificateId.slice(-8),
+    signature,
+    securityLevel: forensics.securityLevel,
+    honeytokenCanary: forensics.enableHoneytokens ? forensics.honeytokenCanaryId : undefined,
+    c2paManifestHash: c2paHashRef,
+    antiAiPoisonHash: antiAiHashRef,
+  };
+
+  try {
+    const workerResult = await stegoWorkerManager.processPixelPipeline({
+      imageData: imgData,
+      enableAntiAiPoisoning: Boolean(forensics.enableAntiAiPoisoning),
+      antiAiPoisonEpsilon: forensics.antiAiPoisonEpsilon || 4,
+      antiAiPoisonIntensity: forensics.antiAiPoisonIntensity || 'balanced',
+      embedStego: Boolean(forensics.embedSteganography),
+      payload,
+      useArmor: forensics.antiRemoverArmor !== false,
+    });
+    // Guarantee opaque alpha before putting back onto 2D canvas
+    flattenAlphaOpaque(workerResult.imageData.data);
+    ctx.putImageData(workerResult.imageData, 0, 0);
+    return {
+      imageData: workerResult.imageData,
+      sectorsEmbedded: workerResult.sectorsEmbedded,
+      roundTrip: workerResult.roundTrip,
+    };
+  } catch {
+    if (forensics.enableAntiAiPoisoning) {
+      applyAntiAiPoisonPerturbation(
+        imgData,
+        forensics.antiAiPoisonEpsilon || 4,
+        forensics.antiAiPoisonIntensity || 'balanced'
+      );
+    }
+    flattenAlphaOpaque(imgData.data);
+    let sectorsEmbedded = 0;
+    let roundTrip: RoundTripAuditResult | undefined;
+    if (forensics.embedSteganography) {
+      const embedRes = embedSteganography(imgData, payload, forensics.antiRemoverArmor !== false);
+      sectorsEmbedded = embedRes.sectorsEmbedded;
+      roundTrip = embedRes.roundTrip;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return {
+      imageData: imgData,
+      sectorsEmbedded,
+      roundTrip,
+    };
+  }
+}
+
+/**
+ * Main render function that composites base image + visible watermarks + QR/hash + C2PA + foil
+ * and then executes Anti-AI Poisoning -> alpha=255 -> 5-Sector LSB Steganography as the
+ * absolute final pixel write on the canvas.
  */
 export async function renderWatermarkOnCanvas(
   options: RenderWatermarkOptions
-): Promise<void> {
+): Promise<RenderWatermarkResult> {
   const {
     canvas,
     baseImage,
@@ -158,18 +261,23 @@ export async function renderWatermarkOnCanvas(
     forensics,
     customLogoImage,
     interactiveFastPass = false,
+    activeFoil = 'none',
+    foilIntensity = 0.85,
+    foilPointerPos = { x: 0.5, y: 0.5 },
+    includePreviewOverlays = true,
   } = options;
 
-  // Keep display canvas GPU hardware-accelerated (willReadFrequently forces software rasterization in Chrome)
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return { imageData: null, sectorsEmbedded: 0 };
 
   const width = canvas.width;
   const height = canvas.height;
 
-  // 1. Draw base image / frame
+  // 1. Draw opaque backdrop + base image so transparent PNG margins never trigger premultiplied alpha loss
   ctx.save();
   ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(baseImage, 0, 0, width, height);
   ctx.restore();
 
@@ -202,12 +310,10 @@ export async function renderWatermarkOnCanvas(
     return formatted;
   };
 
-  // 2. Render Tiled mode if enabled (watermark.ws style pattern)
+  // 2. Render Tiled or Single Visible Branding (Text + Logo)
   if (positionConfig.tiled) {
     renderTiledWatermark(ctx, width, height, textConfig, positionConfig, formatText);
   } else {
-    // Standard Single Anchor Rendering
-    // A. Render Text Watermark
     if (type === 'text' || type === 'both') {
       renderSingleTextWatermark(
         ctx,
@@ -218,8 +324,6 @@ export async function renderWatermarkOnCanvas(
         formatText
       );
     }
-
-    // B. Render Logo Watermark
     if ((type === 'logo' || type === 'both') && customLogoImage && logoConfig) {
       renderSingleLogoWatermark(
         ctx,
@@ -232,7 +336,7 @@ export async function renderWatermarkOnCanvas(
     }
   }
 
-  // 3. Render Forensics Layer: QR code & Cryptographic Seal
+  // 3. Render Forensics Visual Layer: QR code & Cryptographic Hash Ribbon
   if (forensics?.embedQRCode || forensics?.embedVisibleHash) {
     await renderForensicBadges(ctx, width, height, forensics);
   }
@@ -242,79 +346,38 @@ export async function renderWatermarkOnCanvas(
     drawC2paBadgePin(ctx, width, height, 'top-right');
   }
 
-  // 5 & 6. Background Web Worker Pipeline for Anti-AI Poisoning Shield + Multi-Sector Steganography
-  // Skipped during interactive mouse drag (interactiveFastPass) to maintain 60 FPS, then executed on drag end.
-  if (!interactiveFastPass && (forensics?.enableAntiAiPoisoning || forensics?.embedSteganography)) {
-    const imgData = ctx.getImageData(0, 0, width, height);
-    const signature = generateCryptographicSignature(
-      forensics.certificateId,
-      forensics.recipientName,
-      forensics.issueDate
-    );
+  // 5. Render Metallic Foil Overlay BEFORE Anti-AI Poisoning & 5-Sector LSB Steganography
+  if (activeFoil !== 'none' && foilIntensity > 0) {
+    renderFoilSheenOverlay(canvas, activeFoil, foilPointerPos, foilIntensity);
+  }
 
-    const c2paHashRef = forensics.enableC2paCredentials
-      ? await getCachedHashRef(`C2PA-${forensics.certificateId}`)
-      : undefined;
-    const antiAiHashRef = forensics.enableAntiAiPoisoning
-      ? await getCachedHashRef(`ANTI-AI-L-INF-${forensics.certificateId}`)
-      : undefined;
-
-    const payload = {
-      magic: 'MKSEC2' as const,
-      certId: forensics.certificateId,
-      recipient: forensics.recipientName,
-      issuer: forensics.issuingAuthority,
-      timestamp: Date.now(),
-      hash: forensics.certificateId.slice(-8),
-      signature,
-      securityLevel: forensics.securityLevel,
-      honeytokenCanary: forensics.enableHoneytokens ? forensics.honeytokenCanaryId : undefined,
-      c2paManifestHash: c2paHashRef,
-      antiAiPoisonHash: antiAiHashRef,
-    };
-
-    try {
-      const workerResult = await stegoWorkerManager.processPixelPipeline({
-        imageData: imgData,
-        enableAntiAiPoisoning: Boolean(forensics.enableAntiAiPoisoning),
-        antiAiPoisonEpsilon: forensics.antiAiPoisonEpsilon || 4,
-        antiAiPoisonIntensity: forensics.antiAiPoisonIntensity || 'balanced',
-        embedStego: Boolean(forensics.embedSteganography),
-        payload,
-        useArmor: forensics.antiRemoverArmor !== false,
-      });
-      ctx.putImageData(workerResult.imageData, 0, 0);
-    } catch {
-      if (forensics.enableAntiAiPoisoning) {
-        applyAntiAiPoisonPerturbation(
-          imgData,
-          forensics.antiAiPoisonEpsilon || 4,
-          forensics.antiAiPoisonIntensity || 'balanced'
-        );
-      }
-      if (forensics.embedSteganography) {
-        embedSteganography(imgData, payload, forensics.antiRemoverArmor !== false);
-      }
-      ctx.putImageData(imgData, 0, 0);
+  // 6. Optional visual-only debug overlays (rendered ONLY during interactive preview, never overwriting export LSB)
+  if (includePreviewOverlays) {
+    if (forensics?.showAdversarialNoisePreview) {
+      const noiseVis = generateAdversarialNoiseVisualizer(width, height, forensics.antiAiPoisonEpsilon || 4);
+      ctx.putImageData(noiseVis, 0, 0);
+      return { imageData: noiseVis, sectorsEmbedded: 0 };
+    }
+    if (forensics?.showSaliencyHeatmap) {
+      const saliency = analyzeImageSaliency(ctx, width, height);
+      renderSaliencyHeatmapOverlay(
+        canvas,
+        saliency,
+        positionConfig.offsetX,
+        positionConfig.offsetY
+      );
+      return { imageData: null, sectorsEmbedded: 0 };
     }
   }
 
-  // 7. Preview Mode: Amplified Adversarial Perturbation Noise Inspector (15x amplified lattice)
-  if (forensics?.showAdversarialNoisePreview) {
-    const noiseVis = generateAdversarialNoiseVisualizer(width, height, forensics.antiAiPoisonEpsilon || 4);
-    ctx.putImageData(noiseVis, 0, 0);
+  // 7. ABSOLUTE FINAL PIXEL OPERATION (when not in interactive 60 FPS fast pass):
+  //    Anti-AI Poisoning -> Force alpha = 255 -> 5-Sector LSB Steganography -> ctx.putImageData()
+  //    ZERO ctx.drawImage(), foil, or filter calls after this point!
+  if (!interactiveFastPass && forensics && (forensics.enableAntiAiPoisoning || forensics.embedSteganography)) {
+    return applyFinalForensicPixelLayers(canvas, forensics);
   }
 
-  // 8. Preview Mode: Saliency & Inpaint Vulnerability Heatmap Overlay
-  if (forensics?.showSaliencyHeatmap) {
-    const saliency = analyzeImageSaliency(ctx, width, height);
-    renderSaliencyHeatmapOverlay(
-      canvas,
-      saliency,
-      positionConfig.offsetX,
-      positionConfig.offsetY
-    );
-  }
+  return { imageData: null, sectorsEmbedded: 0 };
 }
 
 function renderSingleTextWatermark(

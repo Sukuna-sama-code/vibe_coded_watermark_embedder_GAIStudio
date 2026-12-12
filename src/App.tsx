@@ -15,6 +15,8 @@ import {
   BatchEngineTab,
 } from './types';
 import { FoilType } from './engine/foilShaderEngine';
+import { renderWatermarkOnCanvas } from './engine/watermarkEngine';
+import type { FinalizedStudioAsset } from './engine/stegoEngine';
 import { DEFAULT_PRESETS } from './engine/presets';
 import {
   SAMPLE_CERTIFICATE_URL,
@@ -635,16 +637,76 @@ export default function App() {
     }
   };
 
-  const handleQuickExport = () => {
-    const canvas = studioCanvasRef.current;
-    if (!canvas) return;
+  // Authoritative full-resolution post-LSB asset generator for Verify Studio Active & Lossless PNG Export.
+  // Guarantees strict render order (branding -> foil -> Anti-AI poison -> alpha=255 -> 5-sector LSB -> putImageData)
+  // without relying on a debounced Phase-1 preview canvas or mouse-hovered foil state.
+  const getFinalizedStudioAsset = async (): Promise<FinalizedStudioAsset | null> => {
+    if (!baseImage) return null;
+
+    const targetW = baseImage.naturalWidth || studioCanvasRef.current?.width || 1200;
+    const targetH = baseImage.naturalHeight || studioCanvasRef.current?.height || 900;
+
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = targetW;
+    offCanvas.height = targetH;
+
+    const renderRes = await renderWatermarkOnCanvas({
+      canvas: offCanvas,
+      baseImage,
+      type: watermarkType,
+      textConfig,
+      logoConfig,
+      positionConfig,
+      forensics,
+      customLogoImage,
+      interactiveFastPass: false,
+      activeFoil,
+      foilIntensity,
+      foilPointerPos: { x: 0.5, y: 0.5 },
+      includePreviewOverlays: false,
+    });
+
+    const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
+    const finalImageData =
+      renderRes.imageData || (ctx ? ctx.getImageData(0, 0, targetW, targetH) : null);
+
+    if (!finalImageData) return null;
+
+    // Also synchronize the visible studio canvas with the exact post-LSB buffer via putImageData
+    const visibleCanvas = studioCanvasRef.current;
+    if (visibleCanvas && visibleCanvas.width === targetW && visibleCanvas.height === targetH) {
+      const visibleCtx = visibleCanvas.getContext('2d');
+      if (visibleCtx) {
+        visibleCtx.putImageData(finalImageData, 0, 0);
+      }
+    }
+
+    return {
+      canvas: offCanvas,
+      imageData: finalImageData,
+      width: targetW,
+      height: targetH,
+      sectorsEmbedded: renderRes.sectorsEmbedded,
+    };
+  };
+
+  const handleQuickExport = async () => {
     soundEngine.playShutterClick();
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `MarkSecure_${forensics.recipientName.replace(/\s+/g, '_') || 'Protected'}_${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const finalized = await getFinalizedStudioAsset();
+    const exportCanvas = finalized?.canvas || studioCanvasRef.current;
+    if (!exportCanvas) return;
+
+    exportCanvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MarkSecure_${forensics.recipientName.replace(/\s+/g, '_') || 'Protected'}_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }, 'image/png');
 
     void registerIssuedCertificate({
       user,
@@ -1090,6 +1152,7 @@ export default function App() {
         {currentMode === 'verify' && (
           <ForensicsVerifier
             currentCanvasRef={studioCanvasRef}
+            onGetFinalizedStudioAsset={getFinalizedStudioAsset}
             activeGradient={activeGradient}
             initialImageSrc={verifierInitialImage}
             onClearInitialImage={() => setVerifierInitialImage(null)}
@@ -1192,6 +1255,8 @@ export default function App() {
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
         canvasRef={studioCanvasRef}
+        onGetFinalizedStudioAsset={getFinalizedStudioAsset}
+        forensics={forensics}
         recipientName={forensics.recipientName}
         certId={forensics.certificateId}
         issuingAuthority={forensics.issuingAuthority}

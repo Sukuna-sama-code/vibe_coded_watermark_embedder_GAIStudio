@@ -16,11 +16,16 @@ import { WebGradient } from '../engine/webGradients';
 import { soundEngine } from '../engine/soundEngine';
 import { useAuth } from '../contexts/AuthContext';
 import { registerIssuedCertificate } from '../engine/forensicsAuditService';
+import { ForensicSecurityConfig } from '../types';
+import { applyFinalForensicPixelLayers } from '../engine/watermarkEngine';
+import type { FinalizedStudioAsset } from '../engine/stegoEngine';
 
 interface ExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  onGetFinalizedStudioAsset?: () => Promise<FinalizedStudioAsset | null>;
+  forensics?: ForensicSecurityConfig;
   recipientName: string;
   certId: string;
   issuingAuthority?: string;
@@ -52,6 +57,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   isOpen,
   onClose,
   canvasRef,
+  onGetFinalizedStudioAsset,
+  forensics,
   recipientName,
   certId,
   issuingAuthority,
@@ -60,7 +67,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   activeGradient,
 }) => {
   const { user, profile } = useAuth();
-  const [format, setFormat] = useState<ExportFormat>('webp');
+  const [format, setFormat] = useState<ExportFormat>('png');
   const [quality, setQuality] = useState<number>(0.92);
   const [scaleFactor, setScaleFactor] = useState<0.5 | 1 | 2>(1);
   const [previewZoom, setPreviewZoom] = useState<1 | 2 | 3>(1);
@@ -78,6 +85,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [isBenchmarking, setIsBenchmarking] = useState<boolean>(false);
 
   const objectUrlsRef = useRef<string[]>([]);
+  const finalizedCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const cleanupUrls = () => {
     objectUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
@@ -101,18 +109,49 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
   };
 
-  // Build scaled canvas for encoding & preview
-  const buildScaledCanvas = (source: HTMLCanvasElement, scale: number): HTMLCanvasElement => {
+  // Build scaled canvas ONLY when scale !== 1; for 1x exports, return the exact post-LSB canvas directly
+  const prepareExportCanvas = async (
+    source: HTMLCanvasElement,
+    scale: number,
+    targetFormat: ExportFormat
+  ): Promise<HTMLCanvasElement> => {
+    if (scale === 1) {
+      // Bit-exact zero-drawImage path: preserves 5/5 LSB sectors verbatim
+      return source;
+    }
+
     const out = document.createElement('canvas');
     out.width = Math.max(64, Math.round(source.width * scale));
     out.height = Math.max(64, Math.round(source.height * scale));
-    const ctx = out.getContext('2d');
+    const ctx = out.getContext('2d', { willReadFrequently: true });
     if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(source, 0, 0, out.width, out.height);
     }
+
+    // Re-embed Anti-AI Poison + Alpha=255 + 5-Sector LSB as the final pass after rescaling
+    if (targetFormat === 'png' && forensics) {
+      await applyFinalForensicPixelLayers(out, forensics);
+    }
+
     return out;
+  };
+
+  const resolveAuthoritativeCanvas = async (): Promise<HTMLCanvasElement | null> => {
+    if (finalizedCanvasRef.current) {
+      return finalizedCanvasRef.current;
+    }
+    if (onGetFinalizedStudioAsset) {
+      const finalized = await onGetFinalizedStudioAsset();
+      if (finalized?.canvas) {
+        finalizedCanvasRef.current = finalized.canvas;
+        return finalized.canvas;
+      }
+    }
+    return canvasRef.current;
   };
 
   const encodeCanvasToBlob = (
@@ -135,26 +174,38 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       );
     });
 
+  // Clear cached finalized canvas whenever the modal closes so next open always captures fresh post-LSB pixels
+  useEffect(() => {
+    if (!isOpen) {
+      finalizedCanvasRef.current = null;
+    }
+  }, [isOpen]);
+
   // Update side-by-side preview and file size metrics whenever modal opens or settings change
   useEffect(() => {
     if (!isOpen) return;
-    const sourceCanvas = canvasRef.current;
-    if (!sourceCanvas) return;
 
     let cancelled = false;
     setIsEncodingPreview(true);
 
     const timer = setTimeout(async () => {
       const t0 = performance.now();
-      const scaled = buildScaledCanvas(sourceCanvas, scaleFactor);
+      const sourceCanvas = await resolveAuthoritativeCanvas();
+      if (!sourceCanvas || cancelled) {
+        setIsEncodingPreview(false);
+        return;
+      }
+
+      const exportCanvas = await prepareExportCanvas(sourceCanvas, scaleFactor, format);
       if (cancelled) return;
 
-      setDimensions({ w: scaled.width, h: scaled.height });
+      setDimensions({ w: exportCanvas.width, h: exportCanvas.height });
 
-      const [pngBlob, targetBlob] = await Promise.all([
-        encodeCanvasToBlob(scaled, 'image/png', 1.0),
-        encodeCanvasToBlob(scaled, getMimeType(format), quality),
-      ]);
+      const pngBlob = await encodeCanvasToBlob(exportCanvas, 'image/png', 1.0);
+      const targetBlob =
+        format === 'png'
+          ? pngBlob
+          : await encodeCanvasToBlob(exportCanvas, getMimeType(format), quality);
 
       if (cancelled) return;
 
@@ -176,7 +227,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
       setEncodeTimeMs(Math.round((performance.now() - t0) * 10) / 10);
       setIsEncodingPreview(false);
-    }, 90);
+    }, 60);
 
     return () => {
       cancelled = true;
@@ -185,12 +236,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   }, [isOpen, format, quality, scaleFactor, canvasRef]);
 
   const handleRunBenchmark = async () => {
-    const sourceCanvas = canvasRef.current;
+    const sourceCanvas = await resolveAuthoritativeCanvas();
     if (!sourceCanvas) return;
     soundEngine.playLockClick();
     setIsBenchmarking(true);
 
-    const scaled = buildScaledCanvas(sourceCanvas, scaleFactor);
+    const scaled = await prepareExportCanvas(sourceCanvas, scaleFactor, 'png');
     const formats: Array<{ fmt: ExportFormat; label: string; survival: string }> = [
       { fmt: 'png', label: 'PNG (Lossless 24-bit)', survival: '100% Exact Bitwise LSB + DCT' },
       { fmt: 'webp', label: 'WebP (Wasm/Modern)', survival: quality >= 0.9 ? '98% High-Redundancy' : '86% QR + Perceptual' },
@@ -241,14 +292,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       : `${(36 + quality * 14 + (format === 'avif' ? 1.4 : format === 'webp' ? 0.9 : 0)).toFixed(1)} dB`;
 
   const handleDownload = async () => {
-    const sourceCanvas = canvasRef.current;
-    if (!sourceCanvas) return;
-
     soundEngine.playShutterClick();
     setIsExporting(true);
 
-    const scaled = buildScaledCanvas(sourceCanvas, scaleFactor);
-    const blob = await encodeCanvasToBlob(scaled, getMimeType(format), quality);
+    const sourceCanvas = await resolveAuthoritativeCanvas();
+    if (!sourceCanvas) {
+      setIsExporting(false);
+      return;
+    }
+
+    const exportCanvas = await prepareExportCanvas(sourceCanvas, scaleFactor, format);
+    const blob = await encodeCanvasToBlob(exportCanvas, getMimeType(format), quality);
     if (blob) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
