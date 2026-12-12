@@ -1,0 +1,156 @@
+/* ==========================================================================
+   MarkSecure 3D Spatial Design System & Volumetric Glass Tokens
+   ========================================================================== */
+
+:root {
+  --spatial-bg-deep: #07060b;
+  --spatial-bg-elevated: rgba(18, 14, 26, 0.72);
+  --spatial-glass-surface: rgba(22, 17, 32, 0.64);
+  --spatial-glass-strong: rgba(14, 11, 22, 0.86);
+  --spatial-border-subtle: rgba(255, 255, 255, 0.09);
+  --spatial-border-bright: rgba(255, 255, 255, 0.22);
+  --spatial-accent-primary: var(--theme-primary, #cf556c);
+  --spatial-accent-secondary: var(--theme-secondary, #ff8177);
+  --spatial-accent-cyan: #38bdf8;
+  --spatial-accent-violet: #a855f7;
+  --spatial-shadow-depth:
+    0 24px 60px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.07) inset,
+    0 1px 0 0 rgba(255, 255, 255, 0.18) inset;
+}
+
+.perspective-stage {
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+/* Volumetric Horizon Grid */
+.spatial-horizon-grid {
+  background-size: 56px 56px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  transform: perspective(900px) rotateX(64deg) scale(2.2);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 15%, #000 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 15%, #000 20%, transparent 78%);
+  animation: spatialGridFlow 18s linear infinite;
+}
+
+@keyframes spatialGridFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 56px;
+  }
+}
+
+/* Multi-Layer Glass Surfaces */
+.spatial-glass {
+  background: var(--spatial-glass-surface);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--spatial-border-subtle);
+  box-shadow: var(--spatial-shadow-depth);
+}
+
+.spatial-glass-heavy {
+  background: var(--spatial-glass-strong);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 28px 70px -10px rgba(0, 0, 0, 0.82),
+    0 1px 0 0 rgba(255, 255, 255, 0.2) inset;
+}
+
+.spatial-bento-card {
+  position: relative;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    0 14px 34px -10px rgba(0, 0, 0, 0.55),
+    0 1px 0 0 rgba(255, 255, 255, 0.12) inset;
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.spatial-bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 20px 42px -12px rgba(0, 0, 0, 0.68),
+    0 0 24px -6px rgba(207, 85, 108, 0.22),
+    0 1px 0 0 rgba(255, 255, 255, 0.2) inset;
+}
+
+/* Forensic Laser Scanline Animation */
+@keyframes spatialScanline {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+.spatial-scanner-beam {
+  animation: spatialScanline 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Tactile Studio Range Sliders */
+.spatial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+  transition: background 180ms ease;
+}
+
+.spatial-slider:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.spatial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff 0%, #f3d5dc 100%);
+  border: 2px solid var(--spatial-accent-primary);
+  box-shadow: 0 2px 10px rgba(207, 85, 108, 0.55);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+}
+
+.spatial-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+  box-shadow: 0 0 16px rgba(255, 129, 119, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spatial-horizon-grid,
+  .spatial-scanner-beam {
+    animation: none !important;
+  }
+}
