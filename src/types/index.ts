@@ -169,6 +169,25 @@ export interface VerificationResult {
   antiAiShieldDetected?: boolean;
   antiAiDisruptionScore?: number;
   neuripsRegenerationDetected?: boolean;
+  // Tier-3 Open-Standard 256-Bit PDQ Perceptual Hash Bank Audit
+  pdqAudit?: {
+    queryPdqHash: string;
+    queryPdqQuality: number;
+    querySha256: string;
+    matched: boolean;
+    matchType: 'exact_sha256' | 'pdq_strong' | 'pdq_dihedral' | 'pdq_soft' | 'none';
+    hammingDistance: number;
+    similarityPct: number;
+    orientation: string;
+    mihBucketsChecked: number;
+    candidatesEvaluated: number;
+    matchedCertId?: string;
+    matchedAssetLabel?: string;
+    matchedIssuerOrg?: string;
+    matchedRegistryMode?: 'certificate_provenance' | 'protected_media' | 'revoked_blocklist';
+    matchedStatus?: 'active' | 'revoked';
+    rescuedFromLsbLoss?: boolean;
+  };
 }
 
 export interface CertificateContent {

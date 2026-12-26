@@ -17,6 +17,7 @@ import {
 import { FoilType } from './engine/foilShaderEngine';
 import { renderWatermarkOnCanvas } from './engine/watermarkEngine';
 import type { FinalizedStudioAsset } from './engine/stegoEngine';
+import { registerPerceptualHash } from './engine/perceptualHashBankService';
 import { DEFAULT_PRESETS } from './engine/presets';
 import {
   SAMPLE_CERTIFICATE_URL,
@@ -708,19 +709,41 @@ export default function App() {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }, 'image/png');
 
+    const exportCertId = forensics.certificateId || `MKSEC-${Date.now()}`;
+    const exportOrg =
+      forensics.issuingAuthority ||
+      profile?.organization ||
+      profile?.displayName ||
+      'MarkSecure Authenticity Authority';
+
     void registerIssuedCertificate({
       user,
-      certId: forensics.certificateId || `MKSEC-${Date.now()}`,
+      certId: exportCertId,
       recipientName: forensics.recipientName || 'Protected Asset',
-      issuerOrg:
-        forensics.issuingAuthority ||
-        profile?.organization ||
-        profile?.displayName ||
-        'MarkSecure Authenticity Authority',
+      issuerOrg: exportOrg,
       securityLevel: forensics.securityLevel,
       format: 'png',
       honeytokenCanaryId: forensics.honeytokenCanaryId,
     });
+
+    const exportImgData =
+      finalized?.imageData ||
+      exportCanvas.getContext('2d', { willReadFrequently: true })?.getImageData(
+        0,
+        0,
+        exportCanvas.width,
+        exportCanvas.height
+      );
+    if (exportImgData) {
+      void registerPerceptualHash({
+        user,
+        imageData: exportImgData,
+        certId: exportCertId,
+        assetLabel: forensics.recipientName || 'Protected Studio Asset',
+        issuerOrg: exportOrg,
+        registryMode: 'certificate_provenance',
+      });
+    }
   };
 
   const handleExportMarkpack = (presetName = 'MarkSecure_Preset') => {

@@ -323,6 +323,150 @@
         }
       },
       "required": ["uid", "suspended", "reason", "flaggedCount", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "PerceptualHashRecord": {
+      "title": "PerceptualHashRecord",
+      "description": "Zero-upload non-PII 256-bit PDQ perceptual and SHA-256 cryptographic fingerprint stored in the MarkSecure Perceptual Hash Bank.",
+      "type": "object",
+      "properties": {
+        "hashDocId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic record ID matching the Firestore document ID."
+        },
+        "certId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Associated certificate or protected asset identifier."
+        },
+        "issuerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who registered this fingerprint."
+        },
+        "issuerOrg": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Issuing authority or studio label (non-PII)."
+        },
+        "assetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short non-PII asset title or credential label."
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Exact SHA-256 hex digest of the protected image pixel buffer."
+        },
+        "pdqHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Primary 256-bit open-standard PDQ DCT perceptual hash (64 lowercase hex chars)."
+        },
+        "dihedralHashes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "description": "All 8 D4 dihedral orientation PDQ hashes (rotations + flips)."
+        },
+        "mihBuckets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 16,
+          "maxItems": 16,
+          "description": "16 deterministic 16-bit Multi-Index Hashing bucket keys (b00_xxxx..b15_xxxx)."
+        },
+        "pdqQuality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "PDQ texture/gradient quality score (0 to 100)."
+        },
+        "registryMode": {
+          "type": "string",
+          "enum": ["certificate_provenance", "protected_media", "revoked_blocklist"],
+          "maxLength": 32,
+          "description": "Classification of this fingerprint in the Perceptual Hash Bank."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"],
+          "maxLength": 16,
+          "description": "Active or revoked status of the registered fingerprint."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the fingerprint was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status or classification update."
+        }
+      },
+      "required": [
+        "hashDocId",
+        "certId",
+        "issuerUid",
+        "issuerOrg",
+        "assetLabel",
+        "sha256",
+        "pdqHash",
+        "dihedralHashes",
+        "mihBuckets",
+        "pdqQuality",
+        "registryMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HashBucketIndex": {
+      "title": "HashBucketIndex",
+      "description": "Append-only Multi-Index Hashing (MIH) bucket mapping 16-bit PDQ sub-hash prefixes to compact non-PII record pointers for O(1) perceptual screening.",
+      "type": "object",
+      "properties": {
+        "bucketId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^b(0[0-9]|1[0-5])_[0-9a-f]{4}$",
+          "description": "Deterministic MIH bucket identifier matching the document ID."
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 25,
+          "description": "Bounded list of compact non-PII pointers formatted as hashDocId|pdqHash|certId|registryMode."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last bucket index append."
+        }
+      },
+      "required": ["bucketId", "entries", "updatedAt"]
     }
   },
   "firestore": {
@@ -349,6 +493,18 @@
         "$ref": "#/entities/UserControl"
       },
       "description": "Admin-controlled account suspension and flagging records. Users can only read their own suspension gate; only the verified admin can create, list, update, or delete."
+    },
+    "/perceptual_hash_bank/{hashDocId}": {
+      "schema": {
+        "$ref": "#/entities/PerceptualHashRecord"
+      },
+      "description": "Zero-upload 256-bit PDQ perceptual and SHA-256 fingerprint vault. Verified users can look up individual records by ID and list only their own records; owners or admin can manage status."
+    },
+    "/hash_buckets/{bucketId}": {
+      "schema": {
+        "$ref": "#/entities/HashBucketIndex"
+      },
+      "description": "Multi-Index Hashing (MIH) 16-bit PDQ lookup buckets. Supports direct getDoc screening by verified users with append-only writes; listing and deletion restricted to admin."
     }
   }
 }

@@ -16,6 +16,7 @@ import { WebGradient } from '../engine/webGradients';
 import { soundEngine } from '../engine/soundEngine';
 import { useAuth } from '../contexts/AuthContext';
 import { registerIssuedCertificate } from '../engine/forensicsAuditService';
+import { registerPerceptualHash } from '../engine/perceptualHashBankService';
 import { ForensicSecurityConfig } from '../types';
 import { applyFinalForensicPixelLayers } from '../engine/watermarkEngine';
 import type { FinalizedStudioAsset } from '../engine/stegoEngine';
@@ -314,20 +315,37 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
 
+      const issuedCertId = certId || `MKSEC-${Date.now()}`;
+      const issuedOrg =
+        issuingAuthority ||
+        profile?.organization ||
+        profile?.displayName ||
+        'MarkSecure Authenticity Authority';
+
       // Silently register cryptographic issuance receipt in Firestore for Admin Monitor & revocation checks
       void registerIssuedCertificate({
         user,
-        certId: certId || `MKSEC-${Date.now()}`,
+        certId: issuedCertId,
         recipientName: recipientName || 'Protected Asset',
-        issuerOrg:
-          issuingAuthority ||
-          profile?.organization ||
-          profile?.displayName ||
-          'MarkSecure Authenticity Authority',
+        issuerOrg: issuedOrg,
         securityLevel,
         format,
         honeytokenCanaryId,
       });
+
+      // Silently index 256-bit PDQ perceptual hash + 16 MIH buckets (zero raw image upload)
+      const ctx = exportCanvas.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        const exportImgData = ctx.getImageData(0, 0, exportCanvas.width, exportCanvas.height);
+        void registerPerceptualHash({
+          user,
+          imageData: exportImgData,
+          certId: issuedCertId,
+          assetLabel: recipientName || 'Protected Export Asset',
+          issuerOrg: issuedOrg,
+          registryMode: 'certificate_provenance',
+        });
+      }
     }
 
     soundEngine.playPassSound();

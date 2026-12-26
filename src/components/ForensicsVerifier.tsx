@@ -47,6 +47,9 @@ import {
   GraduationCap,
   Tv,
   Images,
+  Database,
+  FlaskConical,
+  Loader2,
 } from 'lucide-react';
 
 import { SAMPLE_CERTIFICATE_URL } from '../assets/sampleAssets';
@@ -59,6 +62,12 @@ import {
   sanitizeFirestoreId,
   updateCertificateStatus,
 } from '../engine/forensicsAuditService';
+import {
+  registerPerceptualHash,
+  searchPerceptualHashBank,
+} from '../engine/perceptualHashBankService';
+import { DiffusionTrialLabPanel } from './DiffusionTrialLabPanel';
+import { PerceptualHashBankPanel } from './PerceptualHashBankPanel';
 
 interface ForensicsVerifierProps {
   currentCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -79,7 +88,9 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   onNavigateToBatch,
   onOpenDefaultImage,
 }) => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const [verifierSubTab, setVerifierSubTab] = useState<'verifier' | 'diffusion_lab' | 'hash_bank'>('verifier');
+  const [isIndexingPdq, setIsIndexingPdq] = useState<boolean>(false);
   const [imageSrc, setImageSrc] = useState<string | null>(initialImageSrc || null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
@@ -99,6 +110,62 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   const showNotification = (msg: string) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 3800);
+  };
+
+  const handleIndexCurrentInPdqBank = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    setIsIndexingPdq(true);
+    try {
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const res = await registerPerceptualHash({
+        user,
+        imageData: imgData,
+        certId: result?.payload?.certId || `MKSEC-PDQ-${Date.now().toString().slice(-5)}`,
+        assetLabel: result?.payload?.recipient || 'Verified Studio Asset',
+        issuerOrg:
+          result?.payload?.issuer ||
+          profile?.organization ||
+          profile?.displayName ||
+          'MarkSecure Authenticity Authority',
+        registryMode: 'certificate_provenance',
+      });
+      if (res?.cloudSynced) {
+        showNotification(`Indexed in PDQ-256 Hash Bank (${res.bucketsIndexed}/16 MIH buckets live — zero raw image uploaded)`);
+        const refreshed = await searchPerceptualHashBank(user, imgData);
+        setResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                pdqAudit: {
+                  queryPdqHash: refreshed.queryPdqHash,
+                  queryPdqQuality: refreshed.queryPdqQuality,
+                  querySha256: refreshed.querySha256,
+                  matched: refreshed.matched,
+                  matchType: refreshed.matchType,
+                  hammingDistance: refreshed.hammingDistance,
+                  similarityPct: refreshed.similarityPct,
+                  orientation: refreshed.orientation,
+                  mihBucketsChecked: refreshed.mihBucketsChecked,
+                  candidatesEvaluated: refreshed.candidatesEvaluated,
+                  matchedCertId: refreshed.record?.certId,
+                  matchedAssetLabel: refreshed.record?.assetLabel,
+                  matchedIssuerOrg: refreshed.record?.issuerOrg,
+                  matchedRegistryMode: refreshed.record?.registryMode,
+                  matchedStatus: refreshed.record?.status,
+                  rescuedFromLsbLoss: prev.pdqAudit?.rescuedFromLsbLoss,
+                },
+              }
+            : prev
+        );
+      } else {
+        showNotification('Computed PDQ-256 locally (sign in with a verified email to sync cloud MIH buckets)');
+      }
+    } finally {
+      setIsIndexingPdq(false);
+    }
   };
 
   // Cross-check decoded certificate against Firestore registry and dispatch real-time Admin alerts on tamper/forgery
@@ -195,7 +262,54 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
       };
     }
 
-    const rawVerification = await decodeSteganography(imgData);
+    const [rawVerification, pdqMatch] = await Promise.all([
+      decodeSteganography(imgData),
+      searchPerceptualHashBank(user, imgData),
+    ]);
+
+    const rescuedFromLsbLoss =
+      rawVerification.status === 'not_found' && pdqMatch.matched && Boolean(pdqMatch.record);
+
+    rawVerification.pdqAudit = {
+      queryPdqHash: pdqMatch.queryPdqHash,
+      queryPdqQuality: pdqMatch.queryPdqQuality,
+      querySha256: pdqMatch.querySha256,
+      matched: pdqMatch.matched,
+      matchType: pdqMatch.matchType,
+      hammingDistance: pdqMatch.hammingDistance,
+      similarityPct: pdqMatch.similarityPct,
+      orientation: pdqMatch.orientation,
+      mihBucketsChecked: pdqMatch.mihBucketsChecked,
+      candidatesEvaluated: pdqMatch.candidatesEvaluated,
+      matchedCertId: pdqMatch.record?.certId,
+      matchedAssetLabel: pdqMatch.record?.assetLabel,
+      matchedIssuerOrg: pdqMatch.record?.issuerOrg,
+      matchedRegistryMode: pdqMatch.record?.registryMode,
+      matchedStatus: pdqMatch.record?.status,
+      rescuedFromLsbLoss,
+    };
+
+    if (rescuedFromLsbLoss && pdqMatch.record) {
+      const rec = pdqMatch.record;
+      const logPrefix = rawVerification.attackResistanceLog || [];
+      rawVerification.attackResistanceLog = [
+        ...logPrefix,
+        `Tier-3 PDQ-256 Bank Rescue: Matched [${rec.certId}] (${pdqMatch.hammingDistance}/256 bits, ${pdqMatch.similarityPct}% similarity, ${pdqMatch.orientation}) across ${pdqMatch.mihBucketsChecked} MIH buckets.`,
+      ];
+
+      if (rec.status === 'revoked' || rec.registryMode === 'revoked_blocklist') {
+        rawVerification.revoked = true;
+        rawVerification.status = 'forged';
+        rawVerification.forgeryDetected = true;
+        rawVerification.forgeryType = 'Revoked / Blocklisted Asset Detected via PDQ-256 Bank';
+        rawVerification.tamperDetails = `Perceptual Hash Bank matched revoked asset [${rec.certId}] (${pdqMatch.similarityPct}% PDQ similarity, ${pdqMatch.orientation}).`;
+      } else {
+        rawVerification.status = 'tampered';
+        rawVerification.matchScore = Math.round(pdqMatch.similarityPct);
+        rawVerification.tamperDetails = `Pixel LSB sectors were stripped (e.g., social media JPEG compression, screenshot, or AI regeneration), but Tier-3 256-Bit PDQ Hash Bank recovered original provenance [${rec.certId}] from ${rec.issuerOrg} (${pdqMatch.hammingDistance}/256 Hamming distance, ${pdqMatch.orientation}).`;
+      }
+    }
+
     const verification = await enrichAndReportVerification(rawVerification, 'verify');
     setResult(verification);
     if (verification.revoked) {
@@ -792,7 +906,73 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden bg-transparent">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-transparent">
+      {/* Compact 3-Mode Forensic Workspace Switcher */}
+      <div className="h-10 border-b border-white/10 bg-[#140812]/90 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setVerifierSubTab('verifier')}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 border ${
+              verifierSubTab === 'verifier'
+                ? 'bg-white/15 text-white border-white/30 shadow-xs'
+                : 'text-neutral-400 border-transparent hover:text-neutral-200 hover:bg-white/5'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>3-Tier Forensic Verifier</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setVerifierSubTab('diffusion_lab')}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 border ${
+              verifierSubTab === 'diffusion_lab'
+                ? 'bg-purple-950/80 text-purple-100 border-purple-400/50 shadow-xs'
+                : 'text-neutral-400 border-transparent hover:text-neutral-200 hover:bg-white/5'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5 text-purple-400" />
+            <span>AI Diffusion Trial Lab</span>
+            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30">
+              7 Trials
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setVerifierSubTab('hash_bank')}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 border ${
+              verifierSubTab === 'hash_bank'
+                ? 'bg-cyan-950/80 text-cyan-100 border-cyan-400/50 shadow-xs'
+                : 'text-neutral-400 border-transparent hover:text-neutral-200 hover:bg-white/5'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5 text-cyan-400" />
+            <span>PDQ Hash Bank Vault</span>
+            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              Zero-Upload
+            </span>
+          </button>
+        </div>
+
+        <span className="hidden lg:inline text-[10px] font-mono text-neutral-400 shrink-0">
+          Tier 1: SHA-256 · Tier 2: 5-Sector LSB + C2PA · Tier 3: Open-Standard 256-Bit PDQ MIH Bank
+        </span>
+      </div>
+
+      {verifierSubTab === 'diffusion_lab' ? (
+        <DiffusionTrialLabPanel
+          onGetFinalizedStudioAsset={onGetFinalizedStudioAsset}
+          activeGradient={activeGradient}
+        />
+      ) : verifierSubTab === 'hash_bank' ? (
+        <PerceptualHashBankPanel
+          onGetFinalizedStudioAsset={onGetFinalizedStudioAsset}
+          activeGradient={activeGradient}
+        />
+      ) : (
+      <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden bg-transparent">
       {/* Hidden processing canvas */}
       <canvas ref={canvasRef} className="hidden" />
 
@@ -1740,6 +1920,104 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
               </div>
             )}
 
+            {/* Tier-3 Open-Standard 256-Bit PDQ Perceptual Hash Bank Card */}
+            {result.pdqAudit && (
+              <div
+                className={`p-3.5 rounded-xl border space-y-2 backdrop-blur-md shadow-lg ${
+                  result.pdqAudit.rescuedFromLsbLoss
+                    ? 'bg-purple-950/35 border-purple-400/50'
+                    : result.pdqAudit.matched
+                    ? 'bg-emerald-950/25 border-emerald-500/40'
+                    : 'bg-black/45 border-cyan-500/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-white">
+                    <Database className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Tier 3 · PDQ-256 Hash Bank</span>
+                  </div>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${
+                      result.pdqAudit.rescuedFromLsbLoss
+                        ? 'bg-purple-900/70 text-purple-200 border-purple-400/50'
+                        : result.pdqAudit.matched
+                        ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                        : 'bg-neutral-900 text-neutral-400 border-neutral-700'
+                    }`}
+                  >
+                    {result.pdqAudit.rescuedFromLsbLoss
+                      ? 'BANK RESCUE'
+                      : result.pdqAudit.matched
+                      ? result.pdqAudit.matchType === 'exact_sha256'
+                        ? 'EXACT SHA+PDQ'
+                        : 'PDQ MATCHED'
+                      : 'NOT INDEXED'}
+                  </span>
+                </div>
+
+                <div className="space-y-1 text-[10px] font-mono">
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">Hamming Distance:</span>
+                    <span className={result.pdqAudit.matched ? 'text-emerald-300 font-bold' : 'text-neutral-300'}>
+                      {result.pdqAudit.hammingDistance < 256
+                        ? `${result.pdqAudit.hammingDistance}/256 (${result.pdqAudit.similarityPct}%)`
+                        : 'No close entry'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">Orientation / Quality:</span>
+                    <span className="text-cyan-300">
+                      {result.pdqAudit.orientation} · Q{result.pdqAudit.queryPdqQuality}/100
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">MIH Buckets Probed:</span>
+                    <span className="text-neutral-300">
+                      {result.pdqAudit.mihBucketsChecked} buckets ({result.pdqAudit.candidatesEvaluated} scanned)
+                    </span>
+                  </div>
+                  {result.pdqAudit.matchedCertId && (
+                    <div className="flex justify-between pt-1 border-t border-white/10">
+                      <span className="text-neutral-400">Matched Vault ID:</span>
+                      <span className="text-amber-300 font-bold">{result.pdqAudit.matchedCertId}</span>
+                    </div>
+                  )}
+                  <div className="pt-1">
+                    <span className="text-[9px] text-neutral-500 block">Local 256-Bit PDQ Fingerprint (Zero-Upload):</span>
+                    <span className="text-[9px] text-emerald-300/90 bg-black/60 px-1.5 py-1 rounded block border border-white/10 break-all">
+                      {result.pdqAudit.queryPdqHash}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  {!result.pdqAudit.matched && (
+                    <button
+                      type="button"
+                      onClick={handleIndexCurrentInPdqBank}
+                      disabled={isIndexingPdq}
+                      className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-200 border border-emerald-500/40 text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+                    >
+                      {isIndexingPdq ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Database className="w-3 h-3" />
+                      )}
+                      <span>Index in PDQ Bank</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setVerifierSubTab('diffusion_lab')}
+                    className="flex-1 py-1.5 px-2 rounded-lg bg-purple-950/60 hover:bg-purple-900/70 text-purple-200 border border-purple-500/40 text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    <FlaskConical className="w-3 h-3" />
+                    <span>Run 7 Diffusion Trials</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Anti-Remover Audit Log */}
             {result.attackResistanceLog && result.attackResistanceLog.length > 0 && (
               <div className="space-y-1.5 p-3 rounded-xl bg-black/40 border border-white/10 text-[11px]">
@@ -1977,12 +2255,14 @@ export const ForensicsVerifier: React.FC<ForensicsVerifierProps> = ({
           <span className="text-neutral-400 font-medium block">Anti-Remover Specs</span>
           <div className="text-[11px] text-neutral-500 space-y-1 font-mono">
             <div>• Redundancy: 5-Sector Spread Matrix</div>
-            <div>• Inpainting Resistance: Perceptual pHash</div>
+            <div>• Tier-3 Bank: 256-Bit PDQ + 16×MIH Buckets</div>
             <div>• Signatures: Ed25519 Cryptographic Root</div>
             <div>• Parity with: Python OpenCV & C2PA Standard</div>
           </div>
         </div>
       </aside>
+      </div>
+      )}
 
       {/* Interactive C2PA Content Credentials Modal */}
       <C2paInspectorModal

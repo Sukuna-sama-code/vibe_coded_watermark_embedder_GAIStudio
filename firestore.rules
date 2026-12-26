@@ -367,5 +367,155 @@ service cloud.firestore {
 
       allow delete: if isAdmin() && isValidId(userId);
     }
+
+    // 5. Validation Blueprint: PerceptualHashRecord (Zero-Upload 256-Bit PDQ + SHA-256 Vault)
+    function isValidHex64(val) {
+      return val is string && val.size() == 64 && val.matches('^[0-9a-f]{64}$');
+    }
+
+    function isValidBucketId(id) {
+      return id is string && id.size() == 8 && id.matches('^b(0[0-9]|1[0-5])_[0-9a-f]{4}$');
+    }
+
+    function isValidPerceptualHashRecord(data) {
+      return data.keys().hasAll([
+          'hashDocId',
+          'certId',
+          'issuerUid',
+          'issuerOrg',
+          'assetLabel',
+          'sha256',
+          'pdqHash',
+          'dihedralHashes',
+          'mihBuckets',
+          'pdqQuality',
+          'registryMode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'hashDocId',
+          'certId',
+          'issuerUid',
+          'issuerOrg',
+          'assetLabel',
+          'sha256',
+          'pdqHash',
+          'dihedralHashes',
+          'mihBuckets',
+          'pdqQuality',
+          'registryMode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.hashDocId)
+        && data.certId is string
+        && data.certId.size() >= 1
+        && data.certId.size() <= 80
+        && isValidId(data.issuerUid)
+        && data.issuerOrg is string
+        && data.issuerOrg.size() >= 1
+        && data.issuerOrg.size() <= 120
+        && data.assetLabel is string
+        && data.assetLabel.size() >= 1
+        && data.assetLabel.size() <= 120
+        && isValidHex64(data.sha256)
+        && isValidHex64(data.pdqHash)
+        && data.dihedralHashes is list
+        && data.dihedralHashes.size() == 8
+        && isValidHex64(data.dihedralHashes[0])
+        && data.mihBuckets is list
+        && data.mihBuckets.size() == 16
+        && isValidBucketId(data.mihBuckets[0])
+        && data.pdqQuality is number
+        && data.pdqQuality >= 0
+        && data.pdqQuality <= 100
+        && data.registryMode is string
+        && data.registryMode in ['certificate_provenance', 'protected_media', 'revoked_blocklist']
+        && data.status is string
+        && data.status in ['active', 'revoked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 6. Validation Blueprint: HashBucketIndex (Append-Only Multi-Index Hashing Bucket)
+    function isValidHashBucketIndex(data) {
+      return data.keys().hasAll(['bucketId', 'entries', 'updatedAt'])
+        && data.keys().hasOnly(['bucketId', 'entries', 'updatedAt'])
+        && isValidBucketId(data.bucketId)
+        && data.entries is list
+        && data.entries.size() >= 1
+        && data.entries.size() <= 25
+        && data.entries[0] is string
+        && data.entries[0].size() >= 10
+        && data.entries[0].size() <= 220
+        && data.updatedAt is timestamp;
+    }
+
+    // Perceptual Hash Bank — Zero-Upload 256-Bit PDQ & SHA-256 Registry
+    match /perceptual_hash_bank/{hashDocId} {
+      allow get: if isVerifiedUser() && isValidId(hashDocId);
+      allow list: if isAdmin() || (isVerifiedUser() && existing().issuerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(hashDocId)
+        && isValidPerceptualHashRecord(incoming())
+        && incoming().hashDocId == hashDocId
+        && incoming().issuerUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(hashDocId)
+        && isValidPerceptualHashRecord(incoming())
+        && (isAdmin() || existing().issuerUid == request.auth.uid)
+        && incoming().hashDocId == existing().hashDocId
+        && incoming().issuerUid == existing().issuerUid
+        && incoming().sha256 == existing().sha256
+        && incoming().pdqHash == existing().pdqHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Registry Classification or Revoke Fingerprint
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'registryMode',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(hashDocId)
+        && (isAdmin() || existing().issuerUid == request.auth.uid);
+    }
+
+    // Multi-Index Hashing (MIH) 16-Bit PDQ Buckets — Direct O(1) getDoc screening, append-only indexing
+    match /hash_buckets/{bucketId} {
+      allow get: if isVerifiedUser() && isValidBucketId(bucketId);
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidBucketId(bucketId)
+        && isValidHashBucketIndex(incoming())
+        && incoming().bucketId == bucketId
+        && incoming().entries.size() == 1
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidBucketId(bucketId)
+        && isValidHashBucketIndex(incoming())
+        && incoming().bucketId == existing().bucketId
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Append new non-PII pointer without erasing existing index entries
+          incoming().diff(existing()).affectedKeys().hasOnly(['entries', 'updatedAt'])
+          && (isAdmin() || incoming().entries.hasAll(existing().entries))
+        );
+
+      allow delete: if isAdmin() && isValidBucketId(bucketId);
+    }
   }
 }
