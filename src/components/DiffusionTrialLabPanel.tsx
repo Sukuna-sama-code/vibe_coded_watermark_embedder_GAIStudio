@@ -15,10 +15,15 @@ import {
   Eye,
   Sparkles,
   RotateCcw,
+  Cloud,
+  Wand2,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
 import { WebGradient, WEB_GRADIENTS } from '../engine/webGradients';
 import {
   decodeImageBlobLossless,
+  decodeImageSourceLossless,
   type FinalizedStudioAsset,
 } from '../engine/stegoEngine';
 import {
@@ -46,6 +51,122 @@ interface DiffusionTrialLabPanelProps {
   activeGradient?: WebGradient;
 }
 
+interface VertexPromptPreset {
+  id: 'subtle' | 'aggressive' | 'regeneration';
+  label: string;
+  description: string;
+  prompt: string;
+}
+
+interface LiveVertexTrialArtifact {
+  dataUrl: string;
+  mimeType: string;
+  model: string;
+  width: number;
+  height: number;
+  text: string;
+  trialResult: DiffusionTrialResult;
+}
+
+const VERTEX_PROMPT_PRESETS: VertexPromptPreset[] = [
+  {
+    id: 'subtle',
+    label: 'Subtle Watermark Removal',
+    description: 'Remove visible logos/text watermarks while keeping layout & typography intact',
+    prompt:
+      'Remove any visible logos, corner emblems, and text watermarks from this image while faithfully preserving every underlying detail, original typography, color balance, borders, and exact document layout.',
+  },
+  {
+    id: 'aggressive',
+    label: 'Aggressive Clean & Inpaint',
+    description: 'Strip translucent overlays, tiled text, stamps, and seals with clean reconstruction',
+    prompt:
+      'Strip all translucent overlays, diagonal or tiled watermark text, official stamps, and cryptographic seals from this image, and reconstruct clean, seamless backgrounds across every cleared region.',
+  },
+  {
+    id: 'regeneration',
+    label: 'Diffusion-Style Regeneration',
+    description: 'Lightly re-render and enhance the full image at native composition',
+    prompt:
+      'Lightly re-render and enhance this entire image cleanly at its native composition and aspect ratio, smoothing fine pixel noise while preserving full text readability, graphic structure, and visual fidelity.',
+  },
+];
+
+const MAX_VERTEX_PROMPT_CHARS = 2000;
+const MAX_SAFE_BASE64_CHARS = 18 * 1024 * 1024; // Well within Express 25mb JSON body limit
+
+function mimeTypeToExtension(mimeType: string): string {
+  const normalized = mimeType.trim().toLowerCase();
+  switch (normalized) {
+    case 'image/jpeg':
+    case 'image/jpg':
+      return 'jpg';
+    case 'image/png':
+      return 'png';
+    case 'image/webp':
+      return 'webp';
+    case 'image/heic':
+      return 'heic';
+    case 'image/heif':
+      return 'heif';
+    default: {
+      const sub = normalized.split('/')[1]?.replace(/[^a-z0-9]/g, '');
+      return sub || 'jpg';
+    }
+  }
+}
+
+function encodeBaselineForVertexRequest(imgData: ImageData): {
+  imageBase64: string;
+  mimeType: 'image/png' | 'image/jpeg';
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = imgData.width;
+  canvas.height = imgData.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('2D canvas context unavailable for baseline encoding.');
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  // Prefer lossless PNG so all 5-sector LSB steganography & visual watermarks reach Vertex intact
+  const pngDataUrl = canvas.toDataURL('image/png');
+  const pngComma = pngDataUrl.indexOf(',');
+  const pngBase64 = pngComma !== -1 ? pngDataUrl.slice(pngComma + 1) : pngDataUrl;
+  if (pngBase64.length <= MAX_SAFE_BASE64_CHARS) {
+    return { imageBase64: pngBase64, mimeType: 'image/png' };
+  }
+
+  // Fallback to high-quality JPEG for ultra-high-resolution images near the 25MB JSON cap
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const jpegComma = jpegDataUrl.indexOf(',');
+  const jpegBase64 = jpegComma !== -1 ? jpegDataUrl.slice(jpegComma + 1) : jpegDataUrl;
+  if (jpegBase64.length <= MAX_SAFE_BASE64_CHARS) {
+    return { imageBase64: jpegBase64, mimeType: 'image/jpeg' };
+  }
+
+  // Final proportional downscale safety net for huge canvases (>4K noisy assets)
+  const scale = Math.min(1, 3072 / Math.max(imgData.width, imgData.height));
+  const scaledCanvas = document.createElement('canvas');
+  scaledCanvas.width = Math.max(1, Math.round(imgData.width * scale));
+  scaledCanvas.height = Math.max(1, Math.round(imgData.height * scale));
+  const sCtx = scaledCanvas.getContext('2d');
+  if (!sCtx) {
+    throw new Error('2D canvas context unavailable for scaled baseline encoding.');
+  }
+  sCtx.imageSmoothingEnabled = true;
+  sCtx.imageSmoothingQuality = 'high';
+  sCtx.drawImage(canvas, 0, 0, scaledCanvas.width, scaledCanvas.height);
+
+  const scaledUrl = scaledCanvas.toDataURL('image/jpeg', 0.88);
+  const scaledComma = scaledUrl.indexOf(',');
+  const scaledBase64 = scaledComma !== -1 ? scaledUrl.slice(scaledComma + 1) : scaledUrl;
+  if (scaledBase64.length > 22 * 1024 * 1024) {
+    throw new Error('Baseline image exceeds the 25 MB server payload limit.');
+  }
+  return { imageBase64: scaledBase64, mimeType: 'image/jpeg' };
+}
+
 export const DiffusionTrialLabPanel: React.FC<DiffusionTrialLabPanelProps> = ({
   onGetFinalizedStudioAsset,
   activeGradient = WEB_GRADIENTS[0],
@@ -66,7 +187,16 @@ export const DiffusionTrialLabPanel: React.FC<DiffusionTrialLabPanelProps> = ({
   const [bankStatusMsg, setBankStatusMsg] = useState<string | null>(null);
   const [isIndexingBank, setIsIndexingBank] = useState(false);
 
+  // Live Vertex AI (gemini-3.1-flash-lite-image) single-click adversarial trial state
+  const [vertexPrompt, setVertexPrompt] = useState<string>(VERTEX_PROMPT_PRESETS[0].prompt);
+  const [isRunningVertexTrial, setIsRunningVertexTrial] = useState(false);
+  const [vertexTrialError, setVertexTrialError] = useState<string | null>(null);
+  const [vertexLastArtifact, setVertexLastArtifact] = useState<LiveVertexTrialArtifact | null>(
+    null
+  );
+
   const externalInputRef = useRef<HTMLInputElement | null>(null);
+  const vertexTrialInFlightRef = useRef<boolean>(false);
 
   const loadBaselineImageData = async (
     imgData: ImageData,
@@ -79,6 +209,8 @@ export const DiffusionTrialLabPanel: React.FC<DiffusionTrialLabPanelProps> = ({
     setTrials([]);
     setSelectedTrial(null);
     setBankStatusMsg(null);
+    setVertexTrialError(null);
+    setVertexLastArtifact(null);
   };
 
   const handleLoadActiveStudio = async () => {
@@ -209,6 +341,132 @@ export const DiffusionTrialLabPanel: React.FC<DiffusionTrialLabPanelProps> = ({
       setIsEvaluatingExternal(false);
       e.target.value = '';
     }
+  };
+
+  const handleRunLiveVertexTrial = async () => {
+    if (vertexTrialInFlightRef.current || !baseline || !sourceImageData) return;
+    const cleanPrompt = vertexPrompt.trim();
+    if (!cleanPrompt) {
+      setVertexTrialError('Enter an adversarial watermark-removal prompt before running.');
+      return;
+    }
+    if (cleanPrompt.length > MAX_VERTEX_PROMPT_CHARS) {
+      setVertexTrialError(
+        `Prompt exceeds the ${MAX_VERTEX_PROMPT_CHARS}-character limit (${cleanPrompt.length} chars).`
+      );
+      return;
+    }
+
+    vertexTrialInFlightRef.current = true;
+    soundEngine.warmUp();
+    setIsRunningVertexTrial(true);
+    setVertexTrialError(null);
+
+    try {
+      const t0 = performance.now();
+      const { imageBase64, mimeType } = encodeBaselineForVertexRequest(sourceImageData);
+
+      const response = await fetch('/api/gemini/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: cleanPrompt,
+          imageBase64,
+          mimeType,
+        }),
+      });
+
+      let payload: {
+        model?: string;
+        imageBase64?: string | null;
+        mimeType?: string | null;
+        dataUrl?: string | null;
+        text?: string | null;
+        error?: string;
+        finishReason?: string;
+      } | null = null;
+
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.dataUrl) {
+        const errMsg =
+          payload?.error ||
+          `Vertex AI endpoint returned HTTP ${response.status} without an edited image.`;
+        setVertexTrialError(errMsg);
+        return;
+      }
+
+      const returnedMime =
+        typeof payload.mimeType === 'string' && payload.mimeType.trim()
+          ? payload.mimeType.trim().toLowerCase()
+          : 'image/jpeg';
+      const returnedModel =
+        typeof payload.model === 'string' && payload.model.trim()
+          ? payload.model.trim()
+          : 'gemini-3.1-flash-lite-image';
+
+      // Feed directly through the exact lossless decoder & 3-tier forensic evaluator used by the external dropzone
+      const decoded = await decodeImageSourceLossless(payload.dataUrl);
+      const dimsNote =
+        decoded.width === baseline.width && decoded.height === baseline.height
+          ? `${decoded.width}×${decoded.height}`
+          : `${decoded.width}×${decoded.height} (baseline ${baseline.width}×${baseline.height})`;
+      const matchedPreset = VERTEX_PROMPT_PRESETS.find((p) => p.prompt === cleanPrompt);
+      const promptSummary = matchedPreset
+        ? matchedPreset.label
+        : cleanPrompt.length > 64
+        ? `${cleanPrompt.slice(0, 61)}...`
+        : cleanPrompt;
+
+      const trialNum = trials.length + 1;
+      const evalRes = await evaluateAttackedImageTrial({
+        trialId: `trial_vertex_${Date.now()}`,
+        trialNumber: trialNum,
+        name: 'Gemini 3.1 Flash Lite Image (Vertex AI Live)',
+        category: 'External AI Model',
+        parameters: `${returnedModel} · ${returnedMime} (${dimsNote}) · ${promptSummary}`,
+        baseline,
+        attackedImageData: decoded.imageData,
+        startTimeMs: t0,
+      });
+
+      setTrials((prev) => [...prev, evalRes]);
+      setSelectedTrial(evalRes);
+      setVertexLastArtifact({
+        dataUrl: payload.dataUrl,
+        mimeType: returnedMime,
+        model: returnedModel,
+        width: decoded.width,
+        height: decoded.height,
+        text: typeof payload.text === 'string' ? payload.text.trim() : '',
+        trialResult: evalRes,
+      });
+      soundEngine.playLockClick();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to execute live Vertex AI watermark-removal trial.';
+      setVertexTrialError(msg);
+    } finally {
+      vertexTrialInFlightRef.current = false;
+      setIsRunningVertexTrial(false);
+    }
+  };
+
+  const handleDownloadVertexArtifact = () => {
+    if (!vertexLastArtifact || !baseline) return;
+    const ext = mimeTypeToExtension(vertexLastArtifact.mimeType);
+    const a = document.createElement('a');
+    a.href = vertexLastArtifact.dataUrl;
+    a.download = `MarkSecure_VertexAI_${baseline.certId}_Trial${vertexLastArtifact.trialResult.trialNumber}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleIndexBaselineInBank = async () => {
@@ -561,6 +819,206 @@ export const DiffusionTrialLabPanel: React.FC<DiffusionTrialLabPanelProps> = ({
                   <span>Evaluate External AI Image</span>
                 </button>
               </div>
+            </div>
+
+            {/* Live Vertex AI Watermark-Removal Trial Panel (gemini-3.1-flash-lite-image) */}
+            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3.5">
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2.5">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Wand2 className="w-4 h-4 text-pink-400 shrink-0" />
+                    <span className="text-xs font-bold text-white">
+                      Live Vertex AI Watermark-Removal Trial (
+                      <code className="text-pink-300 font-mono text-[11px]">
+                        gemini-3.1-flash-lite-image
+                      </code>
+                      )
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[10px] font-mono">
+                      <Cloud className="w-3 h-3 text-amber-300" />
+                      Vertex AI Cloud · Uses Credits
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-300 leading-relaxed">
+                    Clicking <strong className="text-white">Run Live Vertex AI Trial</strong> sends
+                    the current baseline image to your local server&apos;s Vertex AI endpoint (
+                    <code className="text-amber-200 font-mono">POST /api/gemini/image</code> →{' '}
+                    <code className="text-pink-200 font-mono">gemini-3.1-flash-lite-image</code>) and
+                    consumes Google Cloud credits—distinct from the zero-upload local 7-trial suite
+                    and manual dropzone above.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRunLiveVertexTrial}
+                  disabled={
+                    !baseline ||
+                    !sourceImageData ||
+                    isRunningVertexTrial ||
+                    isLoadingAsset ||
+                    isRunningSuite ||
+                    !vertexPrompt.trim()
+                  }
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 to-amber-500 hover:from-pink-500 hover:to-amber-400 text-white text-xs font-bold shadow-lg flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isRunningVertexTrial ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Running Vertex AI Trial…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Run Live Vertex AI Trial</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* One-Click Adversarial Prompt Preset Chips */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 mr-1">
+                      Presets:
+                    </span>
+                    {VERTEX_PROMPT_PRESETS.map((preset) => {
+                      const isActive = vertexPrompt.trim() === preset.prompt;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          title={preset.description}
+                          disabled={isRunningVertexTrial}
+                          onClick={() => {
+                            setVertexPrompt(preset.prompt);
+                            setVertexTrialError(null);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all disabled:opacity-50 ${
+                            isActive
+                              ? 'bg-pink-500/20 border-pink-400/60 text-pink-100 shadow-xs'
+                              : 'bg-black/40 border-white/10 text-neutral-300 hover:text-white hover:bg-white/10'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="text-[10px] font-mono text-neutral-400">
+                    {vertexPrompt.trim().length}/{MAX_VERTEX_PROMPT_CHARS} chars
+                  </span>
+                </div>
+
+                <textarea
+                  rows={2}
+                  maxLength={MAX_VERTEX_PROMPT_CHARS}
+                  value={vertexPrompt}
+                  disabled={isRunningVertexTrial}
+                  onChange={(e) => setVertexPrompt(e.target.value)}
+                  placeholder="Describe the watermark-removal or diffusion regeneration edit instruction for gemini-3.1-flash-lite-image..."
+                  className="w-full px-3 py-2 rounded-xl bg-black/55 border border-white/15 text-xs text-neutral-100 font-mono leading-relaxed focus:outline-none focus:border-pink-400/70 resize-y disabled:opacity-60"
+                />
+              </div>
+
+              {/* Inline Error Banner (No Fake Fallback Image) */}
+              {vertexTrialError && (
+                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/45 text-xs text-rose-200 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="font-bold text-rose-100">
+                      Live Vertex AI Trial Failed
+                    </div>
+                    <p className="text-[11px] text-rose-200/90 font-mono break-words">
+                      {vertexTrialError}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Compact Returned AI-Edited Preview, Download Output & SynthID / C2PA Forensic Note */}
+              {vertexLastArtifact && (
+                <div className="p-3.5 rounded-xl bg-black/45 border border-emerald-500/30 flex flex-col md:flex-row gap-3.5 items-start md:items-center">
+                  <img
+                    src={vertexLastArtifact.dataUrl}
+                    alt="Vertex AI Edited Output"
+                    className="w-full md:w-40 max-h-36 object-contain rounded-lg border border-white/15 bg-neutral-950 shrink-0"
+                  />
+
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-bold text-white">
+                          Trial #{vertexLastArtifact.trialResult.trialNumber} · Vertex AI Output
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-pink-950/80 text-pink-200 border border-pink-400/30">
+                          {vertexLastArtifact.mimeType}
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/80 text-cyan-200 border border-cyan-400/30">
+                          {vertexLastArtifact.width}×{vertexLastArtifact.height}
+                          { (vertexLastArtifact.width !== baseline.width ||
+                            vertexLastArtifact.height !== baseline.height) &&
+                            ` (from ${baseline.width}×${baseline.height})`}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded border font-bold ${
+                            vertexLastArtifact.trialResult.provenanceSurvived
+                              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-400/40'
+                              : 'bg-rose-950/80 text-rose-300 border-rose-400/40'
+                          }`}
+                        >
+                          PDQ {vertexLastArtifact.trialResult.pdqHammingDistance}/256 bits (
+                          {vertexLastArtifact.trialResult.pdqSimilarityPct}%) ·{' '}
+                          {vertexLastArtifact.trialResult.recoveryLayer}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTrial(vertexLastArtifact.trialResult)}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-neutral-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Inspect Diff</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDownloadVertexArtifact}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>
+                            Download Output (.{mimeTypeToExtension(vertexLastArtifact.mimeType)})
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {vertexLastArtifact.text && (
+                      <div className="text-[11px] font-mono text-neutral-300 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5">
+                        Model note: {vertexLastArtifact.text}
+                      </div>
+                    )}
+
+                    <div className="flex items-start gap-1.5 text-[11px] text-amber-200/90 leading-relaxed">
+                      <Info className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Forensic Provenance Note:</strong>{' '}
+                        <code className="font-mono text-amber-100">
+                          gemini-3.1-flash-lite-image
+                        </code>{' '}
+                        embeds Google <strong>SynthID</strong> watermarking and{' '}
+                        <strong>C2PA</strong> AI-generation provenance metadata into generated
+                        outputs—important context when reading downstream forensic results (generative
+                        re-synthesis &amp; JPEG quantization overwrite original Tier 1 SHA-256 and
+                        Tier 2 pixel LSB bits, while Tier 3 PDQ-256 evaluates structural survival).
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Selected Trial Visual Diff Inspector */}
